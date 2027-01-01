@@ -46,14 +46,14 @@ DNS updates, time synchronization and VLAN enforcement remain unverified.
 - [x] Firmware information (version)
 - [x] System uptime (seconds)
 - [x] Reboot (one SDK submission, lower uptime and ready WAN after reconnection)
-- [ ] Configuration backup and restore ([native download verified](sdk-operations.md), restore submission tested offline)
+- [ ] Configuration backup and restore ([native download verified](sdk-operations.md), restore preflight verified live, submission tested offline)
 - [x] System logs (sanitized events, local times and 11 logging categories)
 
 ## Networking
 
 - [x] WAN configuration (address and MAC selection modes, IPv4 address, gateway, mask, MTU, connection type, DHCP server and lease times)
 - [x] LAN configuration (router IPv4 address and mask)
-- [x] DNS configuration (automatic selection, enabled flag and ordered upstream server list, manual overrides tested with fixtures)
+- [x] DNS configuration (automatic selection, enabled flag and ordered upstream server list, one manual resolver and return to automatic verified live)
 - [x] DHCP configuration (server switch and configured IPv4 pool bounds)
 - [x] DHCP reservations ([creation, rename, readback and cleanup verified live](network-controls.md#dhcp-hardware-check))
 - [x] Static routes (empty list verified live, populated summaries synthetic only)

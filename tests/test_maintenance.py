@@ -192,3 +192,40 @@ def test_ddns_readback_mismatch() -> None:
         with NetgearClient(_HOST, "admin", "test") as router, pytest.raises(RouterError, match="readback differs"):
             router.apply_ddns(_change(), expected=parse_ddns(before.encode()), confirm=True)
         assert post.call_count == 1
+
+
+@pytest.mark.parametrize("use_async", [False, True])
+def test_restore_check_does_not_upload(tmp_path: Path, use_async: bool) -> None:
+    path = tmp_path / "private.cfg"
+    receipt = write_backup(path, _DATA)
+
+    async def run() -> None:
+        async with AsyncNetgearClient(_HOST, "admin", "test") as router:
+            result = await router.check_restore(path, receipt)
+            assert result.archive_size_bytes == len(_DATA)
+            assert result.compatibility == "unverified"
+
+    with respx.mock as mock:
+        _login(mock)
+        page = mock.get(_BASE + BACKUP_PAGE).respond(200, text=_RESTORE)
+        if use_async:
+            asyncio.run(run())
+        else:
+            with NetgearClient(_HOST, "admin", "test") as router:
+                result = router.check_restore(path, receipt)
+                assert result.target.model == "R6900v2"
+                assert "private.cfg" not in result.model_dump_json()
+        assert page.call_count == 1
+        assert len(mock.calls) == 3
+        assert all(_DATA not in call.request.content for call in cast(list[Call], mock.calls))
+
+
+def test_check_restore_rejects_wrong_target(tmp_path: Path) -> None:
+    path = tmp_path / "private.cfg"
+    receipt = write_backup(path, _DATA)
+    with respx.mock as mock:
+        _login(mock)
+        mock.get(_BASE + BACKUP_PAGE).respond(200, text=_RESTORE.replace("restore_config.cgi", "factory.cgi"))
+        with NetgearClient(_HOST, "admin", "test") as router, pytest.raises(RouterError, match="No upload"):
+            router.check_restore(path, receipt)
+        assert len(mock.calls) == 3

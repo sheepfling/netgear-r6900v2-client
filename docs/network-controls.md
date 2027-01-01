@@ -118,8 +118,11 @@ A separate blocking SDK hardware check created one temporary high UDP rule.
 The summary matched, the editor confirmed UDP during removal and another
 read confirmed the original empty table. A subsequent single-port TCP/UDP test
 confirmed the combined protocol in the editor before deletion. Independent
-reads verified an empty table and unchanged DHCP settings. Range writes have
-synthetic coverage only. These checks did not test external reachability.
+reads verified an empty table and unchanged DHCP settings. Another SDK test
+created a contiguous two-port TCP range with matching internal and external
+ports, checked the summary and editor, removed the rule and confirmed both
+the empty table and unchanged DHCP state. These checks did not test external
+reachability, range renames, UDP ranges or combined protocol ranges.
 
 ### Explicit forwarding changes
 
@@ -450,12 +453,20 @@ Test. It then rereads the configuration and active SOAP status. Manual mode
 requires the exact ordered resolver list. Automatic mode requires the saved
 automatic choice and a populated active list. This does not check whether
 the servers answer queries. Account and domain contents are copied from
-the fresh form and only their presence is compared. If readback fails or
-differs, inspect the router before retrying. There is no automatic rollback.
+the fresh form and only their presence is compared.
 
-Offline browser checks matched automatic mode and one or two manual
-resolvers. Hardware verification covered reads only. This operation does
-not create a public hostname, change dynamic DNS or configure passthrough.
+An unavailable status or failed read triggers up to two fresh read sessions,
+after waits of five and ten seconds respectively. A definite mismatch stops
+verification immediately. No save is replayed. If verification fails, inspect
+the saved and active settings before retrying. There is no automatic rollback.
+
+Two hardware checks switched from automatic to manual with the same single
+active resolver. Immediate verification failed during the transition, including
+one immediate reconnect. Independent later reads verified manual mode and the
+active resolver. Both tests restored the automatic baseline and confirmed WAN
+readiness. The delayed read strategy has simulated coverage. Two manual
+resolvers were tested offline. This operation does not register a hostname,
+change dynamic DNS or configure passthrough.
 
 ## Wi-Fi preview
 

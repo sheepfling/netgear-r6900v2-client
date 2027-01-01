@@ -22,7 +22,8 @@ The experimental Python [forwarding method](docs/network-controls.md#explicit-fo
 supports one TCP, UDP or combined TCP/UDP rule with matching internal
 and external ranges. Hardware checks covered a single TCP port with rename
 and separate UDP and combined TCP/UDP single-port rules. Each test
-verified cleanup. Multi-port ranges have offline coverage only.
+verified cleanup. A separate hardware check verified creation and removal
+of one contiguous two-port TCP range.
 
 Both clients expose [maintenance methods](docs/sdk-operations.md#maintenance)
 for reboot, native restore and existing DDNS accounts. One live reboot
@@ -148,7 +149,9 @@ for field meanings and live verification limits.
 Use `uv run netgear dns --json` to compare saved and active IPv4 resolvers,
 view the WAN address classification and check dynamic DNS provider choices.
 Python also supports [experimental resolver changes](docs/network-controls.md#changing-upstream-resolvers).
-Only read operations have been verified on hardware for DNS.
+Live checks switched to manual DNS using the current resolver, verified the
+saved setting independently and restored automatic DNS. WAN status can be
+temporarily unavailable after a save. The SDK retries reads only.
 
 Use `uv run netgear internet --json` for the configured IPv4, DNS and MAC
 selection modes. Use `uv run netgear wan --json` for active addresses and

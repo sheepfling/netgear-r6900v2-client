@@ -8,6 +8,7 @@ from ipaddress import IPv4Address
 from pathlib import Path
 from secrets import token_hex
 from threading import Lock
+from time import sleep
 from types import TracebackType
 from typing import Literal, Self, get_args, overload
 from xml.sax.saxutils import escape
@@ -18,7 +19,7 @@ from lxml.etree import _Element  # pyright: ignore[reportPrivateUsage]
 from pydantic import SecretBytes, SecretStr, ValidationError
 
 from . import _responses as wire
-from ._async_client import RecoveryObservation, RouterInfo
+from ._async_client import RecoveryObservation, RestorePreflight, RouterInfo
 from ._responses import Action, Attached, Identity, Link, Response
 from .administration import (
     AccessControl,
@@ -1039,6 +1040,25 @@ def maintenance_page(http: httpx.Client, path: str) -> bytes:
     return response.content
 
 
+def check_restore_form(host: str, username: str, password: SecretStr, verify: bool) -> None:
+    """Inspect the current restore form without receiving any local backup material."""
+    if host != "10.0.0.1":
+        raise RouterError("Restore checks require the approved router.")
+    with httpx.Client(
+        base_url=f"https://{host}",
+        verify=verify,
+        auth=(username, password.get_secret_value()),
+        trust_env=False,
+        follow_redirects=False,
+        timeout=30,
+    ) as http:
+        try:
+            document = maintenance_page(http, BACKUP_PAGE)
+            maintenance_form(document, BACKUP_PAGE)
+        except (httpx.HTTPError, etree.LxmlError, ValueError):
+            raise RouterError("Unable to validate the restore form. No upload attempted.") from None
+
+
 def submit_maintenance(
     host: str,
     username: str,
@@ -1375,10 +1395,7 @@ class NetgearClient:
         if before != expected:
             raise RouterError("DNS or WAN state changed. Refresh before continuing.")
         submit_dns(str(self.address), self._username, self._password, self._verify, before.internet, request)
-        try:
-            after = self.get_dns_status()
-        except RouterError:
-            raise RouterError("Unknown DNS outcome. Inspect the router before retrying.") from None
+        after = self._read_dns_after_save()
         target = before.internet.model_copy(update={"dns_mode": request.mode, "manual_dns_servers": request.servers})
         if (
             after.internet != target
@@ -1389,13 +1406,45 @@ class NetgearClient:
             raise RouterError("Saved or active DNS readback differs. Inspect the router before retrying.")
         return after
 
+    def _read_dns_after_save(self) -> DnsStatus:
+        """Allow WAN status to settle after a save. Only repeat observations."""
+        for delay in (0, 5, 10):
+            try:
+                if delay:
+                    sleep(delay)
+                    with NetgearClient(
+                        str(self.address), self._username, self._password.get_secret_value(), verify=self._verify
+                    ) as fresh:
+                        status = fresh.get_dns_status()
+                else:
+                    status = self.get_dns_status()
+            except RouterError:
+                continue
+            if status.comparison != "unavailable":
+                return status
+        raise RouterError("Unknown DNS outcome. Inspect the router before retrying.")
+
     def _check_maintenance(self, confirm: bool) -> None:
         """Bind disruptive submissions to a confirmed, authenticated firmware identity."""
         if confirm is not True or str(self.address) != "10.0.0.1":
             raise RouterError("Explicit confirmation and the approved router are required.")
+        self._maintenance_target()
+
+    def _maintenance_target(self) -> RouterInfo:
+        """Require the reviewed address and model before inspecting maintenance forms."""
+        if str(self.address) != "10.0.0.1":
+            raise RouterError("Maintenance requires the approved router.")
         info = self.system.get_info()
         if info.model != "R6900v2" or info.firmware != "V1.2.1.92":
             raise RouterError("Unreviewed router identity or firmware.")
+        return info
+
+    def check_restore(self, source: Path, receipt: BackupReceipt) -> RestorePreflight:
+        """Validate local integrity and the remote upload form without sending the archive."""
+        read_archive(source, receipt)
+        info = self._maintenance_target()
+        check_restore_form(str(self.address), self._username, self._password, self._verify)
+        return RestorePreflight(target=info, archive_size_bytes=receipt.size_bytes)
 
     def reboot(self, *, confirm: bool = False) -> MaintenanceSubmission:
         """Submit one reboot request. Reconnect separately and verify uptime."""

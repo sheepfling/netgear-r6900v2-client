@@ -28,7 +28,7 @@ _WORKFLOWS: Final = (
     ("reservations", ("apply_reservation",)),
     ("primary", ("read_primary_form", "primary_snapshot", "apply_primary")),
     ("dns", ("submit_dns",)),
-    ("maintenance", ("maintenance_page", "submit_maintenance")),
+    ("maintenance", ("maintenance_page", "check_restore_form", "submit_maintenance")),
     ("backup", ("download_backup",)),
     ("radio", ("apply_radio",)),
     ("_async_client", ("System", "Devices", "AsyncNetgearClient")),
@@ -99,6 +99,7 @@ def _generate() -> str:
                 if name in required:
                     imports.add(f"from .{module} import {name}")
     header = "\n".join(sorted(imports)).replace("from asyncio import Lock", "from threading import Lock")
+    header = header.replace("from asyncio import sleep", "from time import sleep")
     header = header.replace(
         "from lxml.etree import _Element", "from lxml.etree import _Element  # pyright: ignore[reportPrivateUsage]"
     )

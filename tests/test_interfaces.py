@@ -1725,14 +1725,16 @@ def test_dns_fail_closed(changed: str) -> None:
 
 
 @pytest.mark.parametrize("after", [_dns_ethernet(), _dns_ethernet(True).replace("192.0.2.4", "192.0.2.5"), "invalid"])
-def test_dns_unknown_outcome_async(after: str) -> None:
+def test_dns_unknown_outcome_async(after: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    _record_dns_delays(monkeypatch)
+
     async def run() -> None:
         async with AsyncNetgearClient("10.0.0.1", "admin", "test") as router:
             with pytest.raises(RouterError, match="Inspect the router"):
                 await router.apply_dns(_MANUAL, expected=await router.get_dns_status(), confirm=True)
 
     with respx.mock as mock:
-        _dns_routes(mock, _dns_ethernet(), _dns_ethernet(), _dns_ethernet(), after)
+        _dns_routes(mock, _dns_ethernet(), _dns_ethernet(), _dns_ethernet(), after, after, after)
         post = mock.post(_DNS_POST).respond(302, headers={"Location": "https://example.org"})
         asyncio.run(run())
         assert post.call_count == 1
@@ -1829,3 +1831,86 @@ def test_target_mcp_contract() -> None:
             200, content=(Path(__file__).parent / "fixtures/lan.html").read_bytes()
         )
         asyncio.run(run())
+
+
+def _record_dns_delays(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    """Observe backoff in both clients without delaying tests."""
+    delays: list[int] = []
+
+    async def pause(seconds: int) -> None:
+        delays.append(seconds)
+
+    monkeypatch.setattr("netgear._sync.sleep", delays.append)
+    monkeypatch.setattr("netgear._async_client.sleep", pause)
+    return delays
+
+
+@pytest.mark.parametrize("use_async", [True, False])
+@pytest.mark.parametrize("recovered", [True, False])
+def test_dns_readback_reconnect(use_async: bool, recovered: bool, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Transient failures allow bounded fresh reads and never a second save."""
+    delays = _record_dns_delays(monkeypatch)
+
+    async def run() -> None:
+        async with AsyncNetgearClient("10.0.0.1", "admin", "test") as client:
+            result = await client.apply_dns(_MANUAL, expected=await client.get_dns_status(), confirm=True)
+            assert result.comparison == "matched"
+
+    def apply() -> None:
+        if use_async:
+            asyncio.run(run())
+        else:
+            with NetgearClient("10.0.0.1", "admin", "test") as client:
+                result = client.apply_dns(_MANUAL, expected=client.get_dns_status(), confirm=True)
+                assert result.comparison == "matched"
+
+    with respx.mock as mock:
+        _dns_routes(
+            mock,
+            _dns_ethernet(),
+            _dns_ethernet(),
+            _dns_ethernet(),
+            "unavailable",
+            "unavailable",
+            _dns_ethernet(True) if recovered else "unavailable",
+        )
+        post = mock.post(_DNS_POST).mock(side_effect=httpx.ReadTimeout)
+        if recovered:
+            apply()
+        else:
+            with pytest.raises(RouterError, match="Unknown DNS outcome"):
+                apply()
+        assert post.call_count == 1
+        logins = [
+            c for c in cast(list[Call], mock.calls) if c.request.headers.get("SOAPAction", "").endswith("#SOAPLogin")
+        ]
+        assert len(logins) == 3
+        assert delays == [5, 10]
+
+
+@pytest.mark.parametrize("transient", ["0", "invalid"])
+def test_dns_transition_recovers_wan(monkeypatch: pytest.MonkeyPatch, transient: str) -> None:
+    """A temporary WAN outage or invalid SOAP payload must not repeat the mutation."""
+    delays = _record_dns_delays(monkeypatch)
+    wan_calls = 0
+
+    def wan_transition(request: httpx.Request) -> httpx.Response:
+        nonlocal wan_calls
+        result = _reply(request)
+        if b"NewDNSEnabled" in result.content:
+            wan_calls += 1
+            if wan_calls == 3:
+                return httpx.Response(
+                    200, content=result.content.replace(b"<NewDNSEnabled>1", b"<NewDNSEnabled>" + transient.encode())
+                )
+        return result
+
+    with respx.mock as mock:
+        _dns_routes(mock, *([_dns_ethernet()] * 3), _dns_ethernet(True), _dns_ethernet(True))
+        mock.post(_URL).mock(side_effect=wan_transition)
+        post = mock.post(_DNS_POST).respond(200)
+        with NetgearClient("10.0.0.1", "admin", "test") as client:
+            result = client.apply_dns(_MANUAL, expected=client.get_dns_status(), confirm=True)
+            assert result.comparison == "matched"
+        assert wan_calls == 4 and delays == [5]
+        assert post.call_count == 1

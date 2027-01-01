@@ -169,6 +169,25 @@ async def maintenance_page(http: httpx.AsyncClient, path: str) -> bytes:
     return response.content
 
 
+async def check_restore_form(host: str, username: str, password: SecretStr, verify: bool) -> None:
+    """Inspect the current restore form without receiving any local backup material."""
+    if host != "10.0.0.1":
+        raise RouterError("Restore checks require the approved router.")
+    async with httpx.AsyncClient(
+        base_url=f"https://{host}",
+        verify=verify,
+        auth=(username, password.get_secret_value()),
+        trust_env=False,
+        follow_redirects=False,
+        timeout=30,
+    ) as http:
+        try:
+            document = await maintenance_page(http, BACKUP_PAGE)
+            maintenance_form(document, BACKUP_PAGE)
+        except (httpx.HTTPError, etree.LxmlError, ValueError):
+            raise RouterError("Unable to validate the restore form. No upload attempted.") from None
+
+
 async def submit_maintenance(
     host: str,
     username: str,

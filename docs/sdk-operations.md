@@ -86,6 +86,17 @@ The live R6900v2 test verified a temporary download, owner-only permissions and
 the file digest, then removed the test archive. The firmware's restore behavior
 has not been tested. Factory reset is unsupported.
 
+### Check a native archive before a restore
+
+Use `router.check_restore(source, receipt)` with the private file and its
+independently trusted receipt. The async client takes the same arguments
+with `await`. This checks owner-only file access, size, digest, target model,
+firmware and the current upload form. It does not send archive bytes or
+execute a restore. The result contains the target and file size, with
+`compatibility="unverified"`. The receipt cannot prove which device created
+the file. A hardware check used a fresh private backup and removed it after
+the check. A later restore repeats the checks before submission.
+
 ## Maintenance
 
 Use an authenticated sync or async client in a reviewed maintenance job.

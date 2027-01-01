@@ -1,11 +1,12 @@
 """Single-use SDK sessions and device identity reads."""
 
+from asyncio import sleep
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from ipaddress import IPv4Address
 from pathlib import Path
 from types import TracebackType
-from typing import Self, overload
+from typing import Literal, Self, overload
 
 from pydantic import AwareDatetime, Field, NonNegativeInt, SecretStr, ValidationError
 
@@ -20,7 +21,7 @@ from .dns import DnsRequest, DnsStatus, dns_status, submit_dns, validate_dns
 from .firewall import Firewall, PortForward
 from .forwarding import ForwardProtocol, apply_forward
 from .inventory import Device, DeviceInventory, parse_device_inventory, parse_inventory
-from .maintenance import DdnsChange, MaintenanceSubmission, read_archive, submit_maintenance
+from .maintenance import DdnsChange, MaintenanceSubmission, check_restore_form, read_archive, submit_maintenance
 from .management import Management
 from .monitoring import Monitoring
 from .network_plan import NetworkPlan, NetworkRequest, plan_network
@@ -34,7 +35,16 @@ from .settings import Settings
 from .soap import RouterError, Soap
 from .wifi_plan import WifiRequest
 
-__all__ = ["AsyncNetgearClient", "Device", "Devices", "RecoveryObservation", "RecoveryReport", "RouterInfo", "System"]
+__all__ = [
+    "AsyncNetgearClient",
+    "Device",
+    "Devices",
+    "RecoveryObservation",
+    "RecoveryReport",
+    "RestorePreflight",
+    "RouterInfo",
+    "System",
+]
 
 
 class RouterInfo(Record):
@@ -42,6 +52,14 @@ class RouterInfo(Record):
 
     model: str = Field(pattern=r"^[A-Za-z0-9._-]{1,48}$")
     firmware: str = Field(pattern=r"^[A-Za-z0-9._-]{1,64}$")
+
+
+class RestorePreflight(Record):
+    """Receipt, target and form checks only. The native archive remains opaque."""
+
+    target: RouterInfo
+    archive_size_bytes: int = Field(ge=1024)
+    compatibility: Literal["unverified"] = "unverified"
 
 
 class RecoveryReport(Record):
@@ -273,10 +291,7 @@ class AsyncNetgearClient:
         if before != expected:
             raise RouterError("DNS or WAN state changed. Refresh before continuing.")
         await submit_dns(str(self.address), self._username, self._password, self._verify, before.internet, request)
-        try:
-            after = await self.get_dns_status()
-        except RouterError:
-            raise RouterError("Unknown DNS outcome. Inspect the router before retrying.") from None
+        after = await self._read_dns_after_save()
         target = before.internet.model_copy(update={"dns_mode": request.mode, "manual_dns_servers": request.servers})
         if (
             after.internet != target
@@ -287,13 +302,45 @@ class AsyncNetgearClient:
             raise RouterError("Saved or active DNS readback differs. Inspect the router before retrying.")
         return after
 
+    async def _read_dns_after_save(self) -> DnsStatus:
+        """Allow WAN status to settle after a save. Only repeat observations."""
+        for delay in (0, 5, 10):
+            try:
+                if delay:
+                    await sleep(delay)
+                    async with AsyncNetgearClient(
+                        str(self.address), self._username, self._password.get_secret_value(), verify=self._verify
+                    ) as fresh:
+                        status = await fresh.get_dns_status()
+                else:
+                    status = await self.get_dns_status()
+            except RouterError:
+                continue
+            if status.comparison != "unavailable":
+                return status
+        raise RouterError("Unknown DNS outcome. Inspect the router before retrying.")
+
     async def _check_maintenance(self, confirm: bool) -> None:
         """Bind disruptive submissions to a confirmed, authenticated firmware identity."""
         if confirm is not True or str(self.address) != "10.0.0.1":
             raise RouterError("Explicit confirmation and the approved router are required.")
+        await self._maintenance_target()
+
+    async def _maintenance_target(self) -> RouterInfo:
+        """Require the reviewed address and model before inspecting maintenance forms."""
+        if str(self.address) != "10.0.0.1":
+            raise RouterError("Maintenance requires the approved router.")
         info = await self.system.get_info()
         if info.model != "R6900v2" or info.firmware != "V1.2.1.92":
             raise RouterError("Unreviewed router identity or firmware.")
+        return info
+
+    async def check_restore(self, source: Path, receipt: BackupReceipt) -> RestorePreflight:
+        """Validate local integrity and the remote upload form without sending the archive."""
+        read_archive(source, receipt)
+        info = await self._maintenance_target()
+        await check_restore_form(str(self.address), self._username, self._password, self._verify)
+        return RestorePreflight(target=info, archive_size_bytes=receipt.size_bytes)
 
     async def reboot(self, *, confirm: bool = False) -> MaintenanceSubmission:
         """Submit one reboot request. Reconnect separately and verify uptime."""
