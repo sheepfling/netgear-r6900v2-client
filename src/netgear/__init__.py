@@ -1,5 +1,6 @@
 """Public SDK for Nighthawk router management."""
 
+from ._async_client import RecoveryObservation, RecoveryReport
 from ._sync import SyncRouterService
 from .administration import (
     AccessControl,
@@ -170,6 +171,8 @@ __all__ = [
     "Radio",
     "RadioPeriod",
     "ReadyShareStatus",
+    "RecoveryObservation",
+    "RecoveryReport",
     "Resources",
     "RouterConfig",
     "RouterError",

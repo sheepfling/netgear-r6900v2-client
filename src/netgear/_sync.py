@@ -3,6 +3,7 @@
 import re
 from collections.abc import Callable, Generator, Sequence
 from contextlib import closing, contextmanager, suppress
+from datetime import UTC, datetime
 from ipaddress import IPv4Address
 from pathlib import Path
 from secrets import token_hex
@@ -17,7 +18,7 @@ from lxml.etree import _Element  # pyright: ignore[reportPrivateUsage]
 from pydantic import SecretBytes, SecretStr, ValidationError
 
 from . import _responses as wire
-from ._async_client import RouterInfo
+from ._async_client import RecoveryObservation, RouterInfo
 from ._responses import Action, Attached, Identity, Link, Response
 from .administration import (
     AccessControl,
@@ -1447,6 +1448,20 @@ class NetgearClient:
             self.dhcp.snapshot(),
             self.devices.inventory(),
             self.routing.list_static_routes(),
+        )
+
+    def observe_recovery(self) -> RecoveryObservation:
+        """Read identity, uptime and WAN readiness without changing state or polling."""
+        identity = self.system.get_info()
+        role = self.settings.get_operation_mode()
+        wan = self.management.get_wan_status()
+        stats = self.monitoring.get_statistics()
+        return RecoveryObservation(
+            observed_at=datetime.now(UTC),
+            address=self.address,
+            identity=identity,
+            uptime_seconds=stats.uptime_seconds,
+            wan=WanHealth.assess(role, wan, stats),
         )
 
     def check_wan_health(self) -> WanHealth:

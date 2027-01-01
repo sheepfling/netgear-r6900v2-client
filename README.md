@@ -21,8 +21,8 @@ See [forwarding previews and comparisons](docs/network-controls.md#forwarding-pr
 The experimental Python [forwarding method](docs/network-controls.md#explicit-forwarding-changes)
 supports one TCP, UDP or combined TCP/UDP rule with matching internal
 and external ranges. Hardware checks covered a single TCP port with rename
-and a single UDP port with cleanup. Combined protocols and multi-port
-ranges have offline coverage only.
+and separate UDP and combined TCP/UDP single-port rules. Each test
+verified cleanup. Multi-port ranges have offline coverage only.
 
 Both clients expose [maintenance methods](docs/sdk-operations.md#maintenance)
 for reboot, native restore and existing DDNS accounts. Live checks validated

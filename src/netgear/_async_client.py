@@ -1,12 +1,13 @@
 """Single-use SDK sessions and device identity reads."""
 
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from ipaddress import IPv4Address
 from pathlib import Path
 from types import TracebackType
 from typing import Self, overload
 
-from pydantic import Field, SecretStr, ValidationError
+from pydantic import AwareDatetime, Field, NonNegativeInt, SecretStr, ValidationError
 
 from ._model import Record
 from ._responses import Attached, Identity
@@ -33,7 +34,7 @@ from .settings import Settings
 from .soap import RouterError, Soap
 from .wifi_plan import WifiRequest
 
-__all__ = ["AsyncNetgearClient", "Device", "Devices", "RouterInfo", "System"]
+__all__ = ["AsyncNetgearClient", "Device", "Devices", "RecoveryObservation", "RecoveryReport", "RouterInfo", "System"]
 
 
 class RouterInfo(Record):
@@ -41,6 +42,44 @@ class RouterInfo(Record):
 
     model: str = Field(pattern=r"^[A-Za-z0-9._-]{1,48}$")
     firmware: str = Field(pattern=r"^[A-Za-z0-9._-]{1,64}$")
+
+
+class RecoveryReport(Record):
+    """Local recovery evidence only. A lower uptime does not identify the cause."""
+
+    uptime_decreased: bool
+    wan: WanHealth
+    changed_sections: tuple[str, ...] | None
+
+
+class RecoveryObservation(Record):
+    """Time-bounded observation for comparison across authenticated sessions."""
+
+    observed_at: AwareDatetime
+    address: IPv4Address = Field(repr=False)
+    identity: RouterInfo
+    uptime_seconds: NonNegativeInt
+    wan: WanHealth
+
+    def compare(
+        self,
+        before: "RecoveryObservation",
+        *,
+        expected: ConfigurationSnapshot | None = None,
+        actual: ConfigurationSnapshot | None = None,
+    ) -> RecoveryReport:
+        """Compare with a prior profile and optionally check a pair of private settings snapshots."""
+        if self.address != before.address or self.identity != before.identity:
+            raise ValueError("Router address, model or firmware changed.")
+        if self.observed_at <= before.observed_at:
+            raise ValueError("Expected a later observation.")
+        if (expected is None) != (actual is None):
+            raise ValueError("Supply both configuration snapshots or neither.")
+        return RecoveryReport(
+            uptime_decreased=self.uptime_seconds < before.uptime_seconds,
+            wan=self.wan,
+            changed_sections=actual.changed_sections(expected) if actual is not None and expected is not None else None,
+        )
 
 
 class System:
@@ -311,6 +350,20 @@ class AsyncNetgearClient:
             await self.dhcp.snapshot(),
             await self.devices.inventory(),
             await self.routing.list_static_routes(),
+        )
+
+    async def observe_recovery(self) -> RecoveryObservation:
+        """Read identity, uptime and WAN readiness without changing state or polling."""
+        identity = await self.system.get_info()
+        role = await self.settings.get_operation_mode()
+        wan = await self.management.get_wan_status()
+        stats = await self.monitoring.get_statistics()
+        return RecoveryObservation(
+            observed_at=datetime.now(UTC),
+            address=self.address,
+            identity=identity,
+            uptime_seconds=stats.uptime_seconds,
+            wan=WanHealth.assess(role, wan, stats),
         )
 
     async def check_wan_health(self) -> WanHealth:

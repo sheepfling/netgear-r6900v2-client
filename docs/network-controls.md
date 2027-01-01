@@ -116,8 +116,10 @@ was no upstream configuration change or external connectivity test.
 
 A separate blocking SDK hardware check created one temporary high UDP rule.
 The summary matched, the editor confirmed UDP during removal and another
-read confirmed the original empty table. Combined protocol and range writes
-have synthetic coverage only.
+read confirmed the original empty table. A subsequent single-port TCP/UDP test
+confirmed the combined protocol in the editor before deletion. Independent
+reads verified an empty table and unchanged DHCP settings. Range writes have
+synthetic coverage only. These checks did not test external reachability.
 
 ### Explicit forwarding changes
 

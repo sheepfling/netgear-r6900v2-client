@@ -114,3 +114,42 @@ Reboot and restore return `MaintenanceSubmission` with verification pending.
 Even a normal HTTP response can contain an error. On a timeout or unexpected
 result inspect state before retrying. Neither method retries automatically.
 No direct disruptive routes were added to the REST or MCP interfaces.
+
+### Read-only recovery comparison
+
+Capture a baseline before a reviewed maintenance operation. Open a fresh
+session after reconnecting. Both sessions below perform reads only.
+
+```python
+from netgear import NetgearClient, RouterConfig
+
+config = RouterConfig.load()
+with NetgearClient(config) as router:
+    before = router.observe_recovery()
+    expected = router.get_configuration()
+
+# After reconnecting, use the settings you expect to find as the baseline.
+with NetgearClient(config) as router:
+    after = router.observe_recovery()
+    actual = router.get_configuration()
+
+report = after.compare(before, expected=expected, actual=actual)
+print(report.uptime_decreased, report.wan.state, report.changed_sections)
+```
+
+For restore, use a snapshot from the time of the trusted backup as
+`expected`. Omit both snapshots for an uptime and WAN check alone.
+`changed_sections` is then `None`. An empty tuple means the modeled settings
+matched, excluding dynamic UPnP mappings. Keep both snapshots private.
+Credentials, SSIDs and unmodeled settings cannot be verified this way.
+
+The comparison requires a later timestamp and matching address, model
+and firmware. These checks cannot distinguish replacement hardware with
+the same profile. A decrease in system uptime suggests a restart. Long
+delays can hide one. WAN readiness reflects local status only.
+
+Use a wired LAN connection for disruptive maintenance when possible.
+A Mac may automatically join another saved Wi-Fi network while the router
+restarts. Confirm you are back on the intended LAN before reconnecting,
+especially when using an unverified self-signed certificate. Do not repeat
+a reboot or restore simply because the router stopped responding.

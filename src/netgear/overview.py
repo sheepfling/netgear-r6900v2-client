@@ -158,3 +158,16 @@ class ConfigurationSnapshot(Record):
     guest: GuestSettings
     advanced: AdvancedWireless
     firewall: FirewallRules
+
+    def changed_sections(self, expected: "ConfigurationSnapshot") -> tuple[str, ...]:
+        """List differing top-level sections without exporting values or volatile UPnP leases."""
+        changes: list[str] = []
+        for section in type(self).model_fields:
+            if section == "firewall":
+                if self.firewall.model_dump(exclude={"upnp": {"mappings"}}) != expected.firewall.model_dump(
+                    exclude={"upnp": {"mappings"}}
+                ):
+                    changes.append(section)
+            elif getattr(self, section) != getattr(expected, section):
+                changes.append(section)
+        return tuple(changes)

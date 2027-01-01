@@ -366,7 +366,7 @@ addresses local. Treat labels supplied by network devices as untrusted.
 
 Separate browser and async SDK tests verified creation, rename and removal
 of a single TCP forward. Blocking SDK reads confirmed the async transitions.
-A blocking SDK test also verified UDP creation and cleanup.
+Blocking SDK tests also verified UDP and combined TCP/UDP creation and cleanup.
 Populated trigger and UPnP tables have synthetic coverage only. Unknown
 rows fail the read. The [experimental Python write method](network-controls.md#explicit-forwarding-changes)
 is separate from these read-only operations.
