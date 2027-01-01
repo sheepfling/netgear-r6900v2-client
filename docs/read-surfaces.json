@@ -1,0 +1,423 @@
+{
+  "schema_version": 1,
+  "model": "R6900v2",
+  "firmware": "V1.2.1.92",
+  "reads": [
+    {
+      "operation": "get_system_info",
+      "result": "RouterInfo",
+      "soap": [
+        "DeviceInfo:1 / GetInfo"
+      ]
+    },
+    {
+      "operation": "list_devices",
+      "result": "list[Device]",
+      "soap": [
+        "DeviceInfo:1 / GetAttachDevice"
+      ]
+    },
+    {
+      "operation": "get_device_inventory",
+      "result": "DeviceInventory",
+      "soap": [
+        "DeviceInfo:1 / GetAttachDevice"
+      ]
+    },
+    {
+      "operation": "network_topology",
+      "result": "NetworkTopology",
+      "dependencies": [
+        "get_operation_mode",
+        "get_wan_status",
+        "get_dhcp_settings",
+        "list_dhcp_reservations",
+        "get_device_inventory",
+        "list_static_routes"
+      ]
+    },
+    {
+      "operation": "detect_double_nat",
+      "result": "DoubleNatAssessment",
+      "dependencies": [
+        "get_operation_mode",
+        "get_wan_status"
+      ]
+    },
+    {
+      "operation": "check_wan_health",
+      "result": "WanHealth",
+      "dependencies": [
+        "get_operation_mode",
+        "get_wan_status",
+        "get_statistics"
+      ]
+    },
+    {
+      "operation": "get_firewall_rules",
+      "result": "FirewallRules",
+      "dependencies": [
+        "get_firewall_status",
+        "list_port_forwards",
+        "get_port_triggering",
+        "get_upnp_status",
+        "get_site_blocking",
+        "get_service_blocking",
+        "get_blocking_schedule"
+      ]
+    },
+    {
+      "operation": "list_dhcp_leases",
+      "result": "DhcpLeaseReport",
+      "dependencies": [
+        "get_dhcp_history",
+        "list_devices"
+      ]
+    },
+    {
+      "operation": "get_dhcp_history",
+      "result": "DhcpHistory",
+      "pages": [
+        "/FW_log.htm&todo=cfg_init"
+      ]
+    },
+    {
+      "operation": "get_statistics",
+      "result": "Statistics",
+      "pages": [
+        "/RST_stattbl.htm",
+        "/RST_interval.htm"
+      ]
+    },
+    {
+      "operation": "list_logs",
+      "result": "LogEntries",
+      "pages": [
+        "/FW_log.htm&todo=cfg_init"
+      ]
+    },
+    {
+      "operation": "get_log_categories",
+      "result": "LogCategories",
+      "pages": [
+        "/FW_log.htm&todo=cfg_init"
+      ]
+    },
+    {
+      "operation": "get_status",
+      "result": "Status",
+      "dependencies": [
+        "get_system_info",
+        "list_devices"
+      ]
+    },
+    {
+      "operation": "get_readyshare_status",
+      "result": "ReadyShareStatus",
+      "pages": [
+        "/shares/"
+      ]
+    },
+    {
+      "operation": "get_firewall_status",
+      "result": "FirewallStatus",
+      "pages": [
+        "/WAN_wan.htm&todo=cfg_init"
+      ]
+    },
+    {
+      "operation": "get_wps_status",
+      "result": "WpsStatus",
+      "pages": [
+        "/WLG_dualband_adv.htm&todo=cfg_init"
+      ]
+    },
+    {
+      "operation": "get_ipv6_status",
+      "result": "IPv6Status",
+      "pages": [
+        "/ipv6.htm"
+      ]
+    },
+    {
+      "operation": "get_vpn_status",
+      "result": "VpnStatus",
+      "pages": [
+        "/setup.cgi?next_file=openvpn.htm&todo=openvpn_check_cfg"
+      ]
+    },
+    {
+      "operation": "get_site_blocking",
+      "result": "SiteBlocking",
+      "pages": [
+        "/BKS_keyword.htm&todo=cfg_init"
+      ]
+    },
+    {
+      "operation": "get_service_blocking",
+      "result": "ServiceBlocking",
+      "pages": [
+        "/BKS_service.htm&todo=cfg_init"
+      ]
+    },
+    {
+      "operation": "get_blocking_schedule",
+      "result": "BlockingSchedule",
+      "pages": [
+        "/FW_schedule.htm&todo=cfg_init"
+      ]
+    },
+    {
+      "operation": "get_guest_wireless",
+      "result": "GuestSettings",
+      "pages": [
+        "/WLG_2g_wireless3.htm&todo=wifi_guest_init",
+        "/WLG_5g_wireless3.htm&todo=wifi_guest_init"
+      ]
+    },
+    {
+      "operation": "get_qos_settings",
+      "result": "QosSettings",
+      "pages": [
+        "/QOS_main.htm"
+      ]
+    },
+    {
+      "operation": "get_traffic_meter",
+      "result": "TrafficMeter",
+      "pages": [
+        "/traffic_meter.htm&todo=cfg_init"
+      ]
+    },
+    {
+      "operation": "get_internet_settings",
+      "result": "InternetSettings",
+      "pages": [
+        "/BAS_basic.htm&todo=cfg_init",
+        "/BAS_ATM_ether.htm&wan_index=null"
+      ]
+    },
+    {
+      "operation": "get_primary_wireless",
+      "result": "PrimarySettings",
+      "pages": [
+        "/WLG_2g_wireless2.htm&todo=wifi_primary_init",
+        "/WLG_5g_wireless2.htm&todo=wifi_primary_init"
+      ]
+    },
+    {
+      "operation": "get_advanced_wireless",
+      "result": "AdvancedWireless",
+      "pages": [
+        "/WLG_dualband_adv.htm&todo=cfg_init"
+      ]
+    },
+    {
+      "operation": "get_ntp_status",
+      "result": "NtpStatus",
+      "pages": [
+        "/FW_ntp.htm&todo=cfg_init"
+      ]
+    },
+    {
+      "operation": "get_dns_status",
+      "result": "DnsStatus",
+      "dependencies": [
+        "get_operation_mode",
+        "get_internet_settings",
+        "get_ddns_status",
+        "get_wan_status"
+      ]
+    },
+    {
+      "operation": "get_ddns_status",
+      "result": "DdnsStatus",
+      "pages": [
+        "/DNS_ddns.htm&todo=cfg_init"
+      ]
+    },
+    {
+      "operation": "get_email_status",
+      "result": "EmailStatus",
+      "pages": [
+        "/FW_email.htm&todo=cfg_init"
+      ]
+    },
+    {
+      "operation": "get_vlan_status",
+      "result": "VlanStatus",
+      "pages": [
+        "/VLAN_tables.htm&todo=cfg_init"
+      ]
+    },
+    {
+      "operation": "get_led_status",
+      "result": "LedStatus",
+      "pages": [
+        "/LED_settings.htm&todo=cfg_init"
+      ]
+    },
+    {
+      "operation": "get_access_control",
+      "result": "AccessControl",
+      "pages": [
+        "/AccessControl.htm&todo=cfg_init"
+      ]
+    },
+    {
+      "operation": "get_operation_mode",
+      "result": "OperationMode",
+      "pages": [
+        "/WLG_opmode_main.htm&todo=cfg_init"
+      ]
+    },
+    {
+      "operation": "get_web_management",
+      "result": "WebManagement",
+      "pages": [
+        "/FW_remote.htm&todo=cfg_init"
+      ]
+    },
+    {
+      "operation": "get_parental_controls",
+      "result": "ParentalControls",
+      "soap": [
+        "ParentalControl:1 / GetEnableStatus"
+      ]
+    },
+    {
+      "operation": "get_wan_status",
+      "result": "WanStatus",
+      "soap": [
+        "WANIPConnection:1 / GetInfo"
+      ]
+    },
+    {
+      "operation": "get_wan_lease",
+      "result": "WanLease",
+      "pages": [
+        "/setup.cgi?next_file=RST_st_dhcp.htm"
+      ]
+    },
+    {
+      "operation": "get_lan_status",
+      "result": "LanStatus",
+      "soap": [
+        "LANConfigSecurity:1 / GetInfo"
+      ]
+    },
+    {
+      "operation": "list_static_routes",
+      "result": "list[StaticRoute]",
+      "pages": [
+        "/STR_routes.htm&todo=cfg_init"
+      ]
+    },
+    {
+      "operation": "list_forward_presets",
+      "result": "list[ForwardPreset]",
+      "pages": [
+        "/FW_forward.htm&todo=cfg_init"
+      ]
+    },
+    {
+      "operation": "list_port_forwards",
+      "result": "list[PortForward]",
+      "pages": [
+        "/FW_forward.htm&todo=cfg_init"
+      ]
+    },
+    {
+      "operation": "get_port_triggering",
+      "result": "TriggerStatus",
+      "pages": [
+        "/FW_pt.htm"
+      ]
+    },
+    {
+      "operation": "get_upnp_status",
+      "result": "UpnpStatus",
+      "pages": [
+        "/UPNP_upnp.htm&todo=cfg_init"
+      ]
+    },
+    {
+      "operation": "get_dhcp_settings",
+      "result": "DhcpSettings",
+      "pages": [
+        "/LAN_lan.htm&todo=cfg_init"
+      ]
+    },
+    {
+      "operation": "list_dhcp_reservations",
+      "result": "list[DhcpReservation]",
+      "pages": [
+        "/LAN_lan.htm&todo=cfg_init"
+      ]
+    },
+    {
+      "operation": "get_wireless_status",
+      "result": "WirelessStatus",
+      "soap": [
+        "WLANConfiguration:1 / GetInfo",
+        "WLANConfiguration:1 / GetGuestAccessEnabled",
+        "WLANConfiguration:1 / Get5GInfo",
+        "WLANConfiguration:1 / Get5GGuestAccessEnabled",
+        "WLANConfiguration:1 / IsSmartConnectEnabled"
+      ]
+    },
+    {
+      "operation": "get_access_status",
+      "result": "AccessStatus",
+      "soap": [
+        "DeviceConfig:1 / GetBlockDeviceEnableStatus",
+        "ParentalControl:1 / GetEnableStatus"
+      ]
+    },
+    {
+      "operation": "get_links_status",
+      "result": "LinksStatus",
+      "soap": [
+        "DeviceInfo:1 / GetAttachDevice2"
+      ],
+      "fallback": "DeviceInfo:1 / GetAttachDevice"
+    },
+    {
+      "operation": "get_filter_status",
+      "result": "FilterStatus",
+      "soap": [
+        "DeviceConfig:1 / GetInfo"
+      ]
+    },
+    {
+      "operation": "get_limit_status",
+      "result": "LimitStatus",
+      "soap": [
+        "DeviceConfig:1 / GetTrafficMeterOptions"
+      ]
+    },
+    {
+      "operation": "get_resources",
+      "result": "Resources",
+      "soap": [
+        "DeviceInfo:1 / GetSystemInfo"
+      ]
+    },
+    {
+      "operation": "get_qos_status",
+      "result": "QosStatus",
+      "soap": [
+        "AdvancedQoS:1 / GetQoSEnableStatus",
+        "AdvancedQoS:1 / GetBandwidthControlOptions"
+      ]
+    },
+    {
+      "operation": "get_traffic_status",
+      "result": "TrafficStatus",
+      "soap": [
+        "DeviceConfig:1 / GetTrafficMeterEnabled",
+        "DeviceConfig:1 / GetTrafficMeterStatistics"
+      ]
+    }
+  ]
+}

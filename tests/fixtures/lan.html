@@ -1,0 +1,16 @@
+<!doctype html>
+<html><head><script>
+function print_all_reserve() {
+    var all_reserve = "192.0.2.8\x01printer\x0100:11:22:33:44:55\x02192.0.2.9\x01\x0100:11:22:33:44:66\x02";
+}
+</script></head><body>
+<input name="dhcp_server" type="checkbox">
+<input name="h_dhcp_server" type="hidden" value="enable">
+<input name="c4_sysLANIPAddr" type="hidden" value="192.0.2.1">
+<input name="c4_sysLANSubnetMask" type="hidden" value="255.255.255.0">
+<input name="c4_sysPoolStartingAddr" type="hidden" value="192.0.2.2">
+<input name="c4_sysPoolFinishAddr" type="hidden" value="192.0.2.200">
+<table id="AddressReserList"><tr><td></td><td>#</td><td>IP Address</td><td>Device Name</td><td>MAC Address</td></tr>
+<script>print_all_reserve();</script></table>
+<input type="submit" name="Apply">
+</body></html>

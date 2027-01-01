@@ -1,0 +1,2057 @@
+{
+  "source_sha256": "4521d4ab3448324acf9aef73afb15bfed421da49c7f29211a198fe999a884992",
+  "model": "R6900v2",
+  "firmware": "V1.2.1.92_1.0.1",
+  "views": [
+    {
+      "id": "basic.internet",
+      "navigation": [
+        "BASIC",
+        "Internet"
+      ],
+      "evidence": "screenshot",
+      "source_ids": [
+        "S01"
+      ],
+      "render_state": "complete",
+      "presentation": "page",
+      "fields": 12,
+      "operations": 4,
+      "sections": [
+        {
+          "id": "login",
+          "label": "Internet login",
+          "kind": "form",
+          "fields": [
+            {
+              "key": "login_required",
+              "label": "Does your Internet connection require a login?",
+              "kind": "boolean",
+              "editable": "yes",
+              "options_visible": [
+                "Yes",
+                "No"
+              ],
+              "sensitive": false,
+              "manual_control": {
+                "kind": "radio",
+                "page": 29
+              }
+            },
+            {
+              "key": "account_name",
+              "label": "Account Name (If Required)",
+              "kind": "text",
+              "editable": "yes",
+              "options_visible": [],
+              "sensitive": true,
+              "manual_control": {
+                "kind": "entry",
+                "page": 29
+              }
+            },
+            {
+              "key": "domain_name",
+              "label": "Domain Name (If Required)",
+              "kind": "text",
+              "editable": "yes",
+              "options_visible": [],
+              "sensitive": true,
+              "manual_control": {
+                "kind": "entry",
+                "page": 29
+              }
+            }
+          ]
+        },
+        {
+          "id": "address",
+          "label": "Internet IP Address",
+          "kind": "form",
+          "fields": [
+            {
+              "key": "address_mode",
+              "label": "Internet IP Address",
+              "kind": "enum",
+              "editable": "yes",
+              "options_visible": [
+                "Get Dynamically from ISP",
+                "Use Static IP Address"
+              ],
+              "sensitive": false,
+              "manual_control": {
+                "kind": "radio",
+                "page": 29
+              }
+            },
+            {
+              "key": "address",
+              "label": "IP Address",
+              "kind": "ipv4",
+              "editable": "conditional",
+              "options_visible": [],
+              "sensitive": true,
+              "manual_control": {
+                "kind": "entry",
+                "page": 29
+              },
+              "condition": "Static WAN addressing"
+            },
+            {
+              "key": "subnet_mask",
+              "label": "IP Subnet Mask",
+              "kind": "ipv4",
+              "editable": "conditional",
+              "options_visible": [],
+              "sensitive": true,
+              "manual_control": {
+                "kind": "entry",
+                "page": 29
+              },
+              "condition": "Static WAN addressing"
+            },
+            {
+              "key": "gateway",
+              "label": "Gateway IP Address",
+              "kind": "ipv4",
+              "editable": "conditional",
+              "options_visible": [],
+              "sensitive": true,
+              "manual_control": {
+                "kind": "entry",
+                "page": 29
+              },
+              "condition": "Static WAN addressing"
+            }
+          ]
+        },
+        {
+          "id": "dns",
+          "label": "Domain Name Server (DNS) Address",
+          "kind": "form",
+          "fields": [
+            {
+              "key": "dns_mode",
+              "label": "DNS address mode",
+              "kind": "enum",
+              "editable": "yes",
+              "options_visible": [
+                "Get Automatically from ISP",
+                "Use These DNS Servers"
+              ],
+              "sensitive": false,
+              "manual_control": {
+                "kind": "radio",
+                "page": 29
+              }
+            },
+            {
+              "key": "primary",
+              "label": "Primary DNS",
+              "kind": "ipv4",
+              "editable": "conditional",
+              "options_visible": [],
+              "sensitive": true,
+              "manual_control": {
+                "kind": "entry",
+                "page": 29
+              },
+              "condition": "Manually assigned DNS"
+            },
+            {
+              "key": "secondary",
+              "label": "Secondary DNS",
+              "kind": "ipv4",
+              "editable": "conditional",
+              "options_visible": [],
+              "sensitive": true,
+              "manual_control": {
+                "kind": "entry",
+                "page": 29
+              },
+              "condition": "Manually assigned DNS"
+            }
+          ]
+        },
+        {
+          "id": "mac",
+          "label": "Router MAC Address",
+          "kind": "form",
+          "fields": [
+            {
+              "key": "mac_mode",
+              "label": "Router MAC Address",
+              "kind": "enum",
+              "editable": "yes",
+              "options_visible": [
+                "Use Default Address",
+                "Use Computer MAC Address",
+                "Use This MAC Address"
+              ],
+              "sensitive": false,
+              "manual_control": {
+                "kind": "radio",
+                "page": 29
+              }
+            },
+            {
+              "key": "custom_mac",
+              "label": "Use This MAC Address",
+              "kind": "mac",
+              "editable": "conditional",
+              "options_visible": [],
+              "sensitive": true,
+              "manual_control": {
+                "kind": "entry",
+                "page": 30
+              },
+              "condition": "Custom router MAC"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": "internet.read",
+          "label": "Open page",
+          "effect": "read"
+        },
+        {
+          "id": "internet.apply",
+          "label": "Apply",
+          "effect": "disruptive"
+        },
+        {
+          "id": "internet.cancel",
+          "label": "Cancel",
+          "effect": "unknown"
+        },
+        {
+          "id": "internet.test",
+          "label": "Test",
+          "effect": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "basic.home",
+      "navigation": [
+        "BASIC",
+        "Home"
+      ],
+      "evidence": "screenshot",
+      "source_ids": [
+        "S02"
+      ],
+      "render_state": "partial",
+      "presentation": "page",
+      "fields": 0,
+      "operations": 1,
+      "sections": [],
+      "actions": [
+        {
+          "id": "basic_home.read",
+          "label": "Open page",
+          "effect": "read"
+        }
+      ]
+    },
+    {
+      "id": "basic.wireless",
+      "navigation": [
+        "BASIC",
+        "Wireless"
+      ],
+      "evidence": "screenshot",
+      "source_ids": [
+        "S03"
+      ],
+      "render_state": "complete",
+      "presentation": "page",
+      "fields": 15,
+      "operations": 3,
+      "sections": [
+        {
+          "id": "region",
+          "label": "Select Region / Smart Connect",
+          "kind": "form",
+          "fields": [
+            {
+              "key": "region",
+              "label": "Region",
+              "kind": "enum",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "smart_connect",
+              "label": "Enable Smart Connect",
+              "kind": "boolean",
+              "editable": "yes",
+              "options_visible": [],
+              "sensitive": false
+            }
+          ]
+        },
+        {
+          "id": "band_2_4",
+          "label": "Wireless Network (2.4 GHz)",
+          "kind": "form",
+          "fields": [
+            {
+              "key": "ssid",
+              "label": "Name (SSID)",
+              "kind": "text",
+              "editable": "yes",
+              "options_visible": [],
+              "sensitive": true,
+              "manual_control": {
+                "kind": "entry",
+                "page": 78
+              }
+            },
+            {
+              "key": "channel",
+              "label": "Channel",
+              "kind": "enum",
+              "editable": "yes",
+              "options_visible": [],
+              "sensitive": false,
+              "manual_control": {
+                "kind": "select",
+                "page": 78
+              }
+            },
+            {
+              "key": "mode",
+              "label": "Mode",
+              "kind": "enum",
+              "editable": "yes",
+              "options_visible": [],
+              "sensitive": false,
+              "manual_control": {
+                "kind": "select",
+                "page": 79
+              }
+            },
+            {
+              "key": "broadcast",
+              "label": "Enable SSID Broadcast",
+              "kind": "boolean",
+              "editable": "yes",
+              "options_visible": [],
+              "sensitive": false,
+              "manual_control": {
+                "kind": "checkbox",
+                "page": 79
+              }
+            },
+            {
+              "key": "coexistence",
+              "label": "Enable 20/40 MHz Coexistence",
+              "kind": "boolean",
+              "editable": "yes",
+              "options_visible": [],
+              "sensitive": false,
+              "manual_control": {
+                "kind": "checkbox",
+                "page": 79
+              }
+            },
+            {
+              "key": "security",
+              "label": "Security Options",
+              "kind": "enum",
+              "editable": "yes",
+              "options_visible": [
+                "None",
+                "WPA2-PSK [AES]",
+                "WPA-PSK [TKIP] + WPA2-PSK [AES]",
+                "WPA/WPA2 Enterprise"
+              ],
+              "sensitive": false,
+              "manual_control": {
+                "kind": "radio",
+                "page": 85
+              }
+            },
+            {
+              "key": "passphrase",
+              "label": "Passphrase",
+              "kind": "secret",
+              "editable": "conditional",
+              "options_visible": [],
+              "sensitive": true,
+              "manual_control": {
+                "kind": "entry",
+                "page": 80
+              },
+              "condition": "Personal wireless security"
+            }
+          ]
+        },
+        {
+          "id": "band_5",
+          "label": "Wireless Network (5 GHz)",
+          "kind": "form",
+          "fields": [
+            {
+              "key": "ssid",
+              "label": "Name (SSID)",
+              "kind": "text",
+              "editable": "yes",
+              "options_visible": [],
+              "sensitive": true,
+              "manual_control": {
+                "kind": "entry",
+                "page": 80
+              }
+            },
+            {
+              "key": "channel",
+              "label": "Channel",
+              "kind": "enum",
+              "editable": "yes",
+              "options_visible": [],
+              "sensitive": false,
+              "manual_control": {
+                "kind": "select",
+                "page": 81
+              }
+            },
+            {
+              "key": "mode",
+              "label": "Mode",
+              "kind": "enum",
+              "editable": "yes",
+              "options_visible": [],
+              "sensitive": false,
+              "manual_control": {
+                "kind": "select",
+                "page": 81
+              }
+            },
+            {
+              "key": "broadcast",
+              "label": "Enable SSID Broadcast",
+              "kind": "boolean",
+              "editable": "yes",
+              "options_visible": [],
+              "sensitive": false,
+              "manual_control": {
+                "kind": "checkbox",
+                "page": 81
+              }
+            },
+            {
+              "key": "security",
+              "label": "Security Options",
+              "kind": "enum",
+              "editable": "yes",
+              "options_visible": [
+                "None",
+                "WPA2-PSK [AES]",
+                "WPA-PSK [TKIP] + WPA2-PSK [AES]",
+                "WPA/WPA2 Enterprise"
+              ],
+              "sensitive": false,
+              "manual_control": {
+                "kind": "radio",
+                "page": 85
+              }
+            },
+            {
+              "key": "passphrase",
+              "label": "Passphrase",
+              "kind": "secret",
+              "editable": "conditional",
+              "options_visible": [],
+              "sensitive": true,
+              "manual_control": {
+                "kind": "entry",
+                "page": 82
+              },
+              "condition": "Personal wireless security"
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": "wireless.read",
+          "label": "Open page",
+          "effect": "read"
+        },
+        {
+          "id": "wireless.apply",
+          "label": "Apply",
+          "effect": "disruptive"
+        },
+        {
+          "id": "wireless.cancel",
+          "label": "Cancel",
+          "effect": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "basic.attached_devices",
+      "navigation": [
+        "BASIC",
+        "Attached Devices"
+      ],
+      "evidence": "screenshot",
+      "source_ids": [
+        "S04"
+      ],
+      "render_state": "complete",
+      "presentation": "page",
+      "fields": 21,
+      "operations": 3,
+      "sections": [
+        {
+          "id": "access_control",
+          "label": "Access Control",
+          "kind": "summary",
+          "fields": [
+            {
+              "key": "enabled",
+              "label": "Access Control",
+              "kind": "boolean",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "general_rule",
+              "label": "General Rule",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            }
+          ]
+        },
+        {
+          "id": "wired",
+          "label": "Wired Devices",
+          "kind": "table",
+          "fields": [
+            {
+              "key": "status",
+              "label": "Status",
+              "kind": "enum",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "address",
+              "label": "IP Address",
+              "kind": "ipv4",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "mac",
+              "label": "MAC Address",
+              "kind": "mac",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "name",
+              "label": "Device Name",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "connection_type",
+              "label": "Connection Type",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            }
+          ]
+        },
+        {
+          "id": "wifi_2_4",
+          "label": "2.4GHz Wireless Devices",
+          "kind": "table",
+          "fields": [
+            {
+              "key": "status",
+              "label": "Status",
+              "kind": "enum",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "ssid",
+              "label": "SSID",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "address",
+              "label": "IP Address",
+              "kind": "ipv4",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "mac",
+              "label": "MAC Address",
+              "kind": "mac",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "name",
+              "label": "Device Name",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            }
+          ]
+        },
+        {
+          "id": "wifi_5",
+          "label": "5GHz Wireless Devices",
+          "kind": "table",
+          "fields": [
+            {
+              "key": "status",
+              "label": "Status",
+              "kind": "enum",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "ssid",
+              "label": "SSID",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "address",
+              "label": "IP Address",
+              "kind": "ipv4",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "mac",
+              "label": "MAC Address",
+              "kind": "mac",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "name",
+              "label": "Device Name",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            }
+          ]
+        },
+        {
+          "id": "vpn",
+          "label": "VPN Client Devices",
+          "kind": "table",
+          "fields": [
+            {
+              "key": "name",
+              "label": "Device Name",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "remote_ip",
+              "label": "Remote IP Address",
+              "kind": "ipv4",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "local_ip",
+              "label": "Local IP Address",
+              "kind": "ipv4",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "connected_duration",
+              "label": "Connection Time",
+              "kind": "unknown",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": "devices.read",
+          "label": "Open page",
+          "effect": "read"
+        },
+        {
+          "id": "devices.refresh",
+          "label": "Refresh",
+          "effect": "unknown"
+        },
+        {
+          "id": "devices.access_control.open",
+          "label": "Access Control",
+          "effect": "read"
+        }
+      ]
+    },
+    {
+      "id": "basic.guest_network",
+      "navigation": [
+        "BASIC",
+        "Guest Network"
+      ],
+      "evidence": "screenshot",
+      "source_ids": [
+        "S05"
+      ],
+      "render_state": "complete",
+      "presentation": "page",
+      "fields": 24,
+      "operations": 3,
+      "sections": [
+        {
+          "id": "profiles_2_4",
+          "label": "Network Profiles (2.4 GHz)",
+          "kind": "table",
+          "fields": [
+            {
+              "key": "selected",
+              "label": "Profile selection",
+              "kind": "boolean",
+              "editable": "yes",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "ssid",
+              "label": "SSID",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "security",
+              "label": "Security",
+              "kind": "enum",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "enabled",
+              "label": "Enable",
+              "kind": "boolean",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "broadcast",
+              "label": "Broadcast SSID",
+              "kind": "boolean",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            }
+          ]
+        },
+        {
+          "id": "settings_2_4",
+          "label": "Wireless Settings (2.4 GHz)",
+          "kind": "form",
+          "fields": [
+            {
+              "key": "ssid",
+              "label": "Name (SSID)",
+              "kind": "text",
+              "editable": "yes",
+              "options_visible": [],
+              "sensitive": true,
+              "manual_control": {
+                "kind": "entry",
+                "page": 90
+              }
+            },
+            {
+              "key": "channel",
+              "label": "Channel",
+              "kind": "enum",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "mode",
+              "label": "Mode",
+              "kind": "enum",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "enabled",
+              "label": "Enable Guest Network",
+              "kind": "boolean",
+              "editable": "yes",
+              "options_visible": [],
+              "sensitive": false,
+              "manual_control": {
+                "kind": "checkbox",
+                "page": 90
+              }
+            },
+            {
+              "key": "broadcast",
+              "label": "Enable SSID Broadcast",
+              "kind": "boolean",
+              "editable": "yes",
+              "options_visible": [],
+              "sensitive": false,
+              "manual_control": {
+                "kind": "checkbox",
+                "page": 90
+              }
+            },
+            {
+              "key": "local_access",
+              "label": "Allow guests to see each other and access my local network",
+              "kind": "boolean",
+              "editable": "yes",
+              "options_visible": [],
+              "sensitive": false,
+              "manual_control": {
+                "kind": "checkbox",
+                "page": 91
+              }
+            },
+            {
+              "key": "security",
+              "label": "Security Options",
+              "kind": "enum",
+              "editable": "yes",
+              "options_visible": [
+                "None",
+                "WPA2-PSK [AES]",
+                "WPA-PSK [TKIP] + WPA2-PSK [AES]"
+              ],
+              "sensitive": false
+            }
+          ]
+        },
+        {
+          "id": "profiles_5",
+          "label": "Network Profiles (5 GHz)",
+          "kind": "table",
+          "fields": [
+            {
+              "key": "selected",
+              "label": "Profile selection",
+              "kind": "boolean",
+              "editable": "yes",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "ssid",
+              "label": "SSID",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "security",
+              "label": "Security",
+              "kind": "enum",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "enabled",
+              "label": "Enable",
+              "kind": "boolean",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "broadcast",
+              "label": "Broadcast SSID",
+              "kind": "boolean",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            }
+          ]
+        },
+        {
+          "id": "settings_5",
+          "label": "Wireless Settings (5 GHz)",
+          "kind": "form",
+          "fields": [
+            {
+              "key": "ssid",
+              "label": "Name (SSID)",
+              "kind": "text",
+              "editable": "yes",
+              "options_visible": [],
+              "sensitive": true,
+              "manual_control": {
+                "kind": "entry",
+                "page": 91
+              }
+            },
+            {
+              "key": "channel",
+              "label": "Channel",
+              "kind": "enum",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "mode",
+              "label": "Mode",
+              "kind": "enum",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "enabled",
+              "label": "Enable Guest Network",
+              "kind": "boolean",
+              "editable": "yes",
+              "options_visible": [],
+              "sensitive": false,
+              "manual_control": {
+                "kind": "checkbox",
+                "page": 92
+              }
+            },
+            {
+              "key": "broadcast",
+              "label": "Enable SSID Broadcast",
+              "kind": "boolean",
+              "editable": "yes",
+              "options_visible": [],
+              "sensitive": false,
+              "manual_control": {
+                "kind": "checkbox",
+                "page": 92
+              }
+            },
+            {
+              "key": "local_access",
+              "label": "Allow guests to see each other and access my local network",
+              "kind": "boolean",
+              "editable": "yes",
+              "options_visible": [],
+              "sensitive": false,
+              "manual_control": {
+                "kind": "checkbox",
+                "page": 92
+              }
+            },
+            {
+              "key": "security",
+              "label": "Security Options",
+              "kind": "enum",
+              "editable": "yes",
+              "options_visible": [
+                "None",
+                "WPA2-PSK [AES]",
+                "WPA-PSK [TKIP] + WPA2-PSK [AES]"
+              ],
+              "sensitive": false
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": "guest.read",
+          "label": "Open page",
+          "effect": "read"
+        },
+        {
+          "id": "guest.apply",
+          "label": "Apply",
+          "effect": "disruptive"
+        },
+        {
+          "id": "guest.cancel",
+          "label": "Cancel",
+          "effect": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "basic.downloader",
+      "navigation": [
+        "BASIC",
+        "Downloader"
+      ],
+      "evidence": "screenshot",
+      "source_ids": [
+        "S06"
+      ],
+      "render_state": "complete",
+      "presentation": "page",
+      "fields": 19,
+      "operations": 11,
+      "sections": [
+        {
+          "id": "settings",
+          "label": "Downloader configuration",
+          "kind": "form",
+          "fields": [
+            {
+              "key": "enabled",
+              "label": "Enable NETGEAR Downloader",
+              "kind": "boolean",
+              "editable": "yes",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "save_path",
+              "label": "Save Path",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            }
+          ]
+        },
+        {
+          "id": "new_task",
+          "label": "Download entry",
+          "kind": "form",
+          "fields": [
+            {
+              "key": "download_type",
+              "label": "Download Type",
+              "kind": "enum",
+              "editable": "conditional",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "file_location",
+              "label": "BitTorrent File Location",
+              "kind": "enum",
+              "editable": "conditional",
+              "options_visible": [
+                "PC",
+                "USB Storage Device",
+                "BitTorrent Link"
+              ],
+              "sensitive": false
+            },
+            {
+              "key": "torrent_url",
+              "label": "BitTorrent Link",
+              "kind": "url",
+              "editable": "conditional",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "torrent_file",
+              "label": "Choose File",
+              "kind": "file",
+              "editable": "conditional",
+              "options_visible": [],
+              "sensitive": true
+            }
+          ]
+        },
+        {
+          "id": "tasks",
+          "label": "Download Task Information Table",
+          "kind": "table",
+          "fields": [
+            {
+              "key": "select_all",
+              "label": "Select All",
+              "kind": "boolean",
+              "editable": "yes",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "number",
+              "label": "No.",
+              "kind": "integer",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "protocol",
+              "label": "Protocol",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "file_name",
+              "label": "File Name",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "file_size_bytes",
+              "label": "File Size(B)",
+              "kind": "integer",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "priority",
+              "label": "Priority",
+              "kind": "unknown",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "speed_kb_s",
+              "label": "Download Speed(KB/S)",
+              "kind": "unknown",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "progress_percent",
+              "label": "Download(%)",
+              "kind": "unknown",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "status",
+              "label": "Status",
+              "kind": "unknown",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            }
+          ]
+        },
+        {
+          "id": "completed",
+          "label": "Downloaded Files",
+          "kind": "table",
+          "fields": [
+            {
+              "key": "number",
+              "label": "No.",
+              "kind": "integer",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "file_name",
+              "label": "File Name",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "file_size_bytes",
+              "label": "File Size(B)",
+              "kind": "integer",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "save_path",
+              "label": "Save Path",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": "downloader.read",
+          "label": "Open page",
+          "effect": "read"
+        },
+        {
+          "id": "downloader.apply",
+          "label": "Apply",
+          "effect": "write"
+        },
+        {
+          "id": "downloader.cancel",
+          "label": "Cancel",
+          "effect": "unknown"
+        },
+        {
+          "id": "downloader.configure",
+          "label": "Configure Settings",
+          "effect": "unknown"
+        },
+        {
+          "id": "downloader.add",
+          "label": "Add",
+          "effect": "write"
+        },
+        {
+          "id": "downloader.reset",
+          "label": "Reset",
+          "effect": "unknown"
+        },
+        {
+          "id": "downloader.start",
+          "label": "Start",
+          "effect": "write"
+        },
+        {
+          "id": "downloader.refresh",
+          "label": "Refresh",
+          "effect": "unknown"
+        },
+        {
+          "id": "downloader.pause",
+          "label": "Pause",
+          "effect": "write"
+        },
+        {
+          "id": "downloader.remove",
+          "label": "Remove",
+          "effect": "write"
+        },
+        {
+          "id": "downloader.remove_history",
+          "label": "Remove History",
+          "effect": "write"
+        }
+      ]
+    },
+    {
+      "id": "advanced.home",
+      "navigation": [
+        "ADVANCED",
+        "ADVANCED Home"
+      ],
+      "evidence": "screenshot",
+      "source_ids": [
+        "S07",
+        "S08",
+        "S09"
+      ],
+      "render_state": "complete",
+      "presentation": "page",
+      "fields": 33,
+      "operations": 4,
+      "sections": [
+        {
+          "id": "router",
+          "label": "Router Information",
+          "kind": "summary",
+          "fields": [
+            {
+              "key": "hardware_version",
+              "label": "Hardware Version",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "firmware_version",
+              "label": "Firmware Version",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "gui_version",
+              "label": "GUI Language Version",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "lan_mac",
+              "label": "LAN Port / MAC Address",
+              "kind": "mac",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "lan_ip",
+              "label": "LAN Port / IP Address",
+              "kind": "ipv4",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "dhcp_server",
+              "label": "LAN Port / DHCP Server",
+              "kind": "boolean",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            }
+          ]
+        },
+        {
+          "id": "wan",
+          "label": "Internet Port",
+          "kind": "summary",
+          "fields": [
+            {
+              "key": "mac",
+              "label": "MAC Address",
+              "kind": "mac",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "ip",
+              "label": "IP Address",
+              "kind": "ipv4",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "connection",
+              "label": "Connection",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "mask",
+              "label": "IP Subnet Mask",
+              "kind": "ipv4",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "dns",
+              "label": "Domain Name Server",
+              "kind": "ipv4",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            }
+          ]
+        },
+        {
+          "id": "wireless_2_4",
+          "label": "Wireless Settings (2.4GHz)",
+          "kind": "summary",
+          "fields": [
+            {
+              "key": "ssid",
+              "label": "Name (SSID)",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "region",
+              "label": "Region",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "channel",
+              "label": "Channel",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "mode",
+              "label": "Mode",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "ap",
+              "label": "Wireless AP",
+              "kind": "boolean",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "broadcast",
+              "label": "Broadcast Name",
+              "kind": "boolean",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "wps",
+              "label": "Wi-Fi Protected Setup",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            }
+          ]
+        },
+        {
+          "id": "guest_2_4",
+          "label": "Guest Network (2.4GHz)",
+          "kind": "summary",
+          "fields": [
+            {
+              "key": "ssid",
+              "label": "Name (SSID)",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "ap",
+              "label": "Wireless AP",
+              "kind": "boolean",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "broadcast",
+              "label": "Broadcast Name",
+              "kind": "boolean",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "local_access",
+              "label": "Allow guest to access My Local Network",
+              "kind": "boolean",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            }
+          ]
+        },
+        {
+          "id": "wireless_5",
+          "label": "Wireless Settings (5GHz)",
+          "kind": "summary",
+          "fields": [
+            {
+              "key": "ssid",
+              "label": "Name (SSID)",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "region",
+              "label": "Region",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "channel",
+              "label": "Channel",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "mode",
+              "label": "Mode",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "ap",
+              "label": "Wireless AP",
+              "kind": "boolean",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "broadcast",
+              "label": "Broadcast Name",
+              "kind": "boolean",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "wps",
+              "label": "Wi-Fi Protected Setup",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            }
+          ]
+        },
+        {
+          "id": "guest_5",
+          "label": "Guest Network (5GHz)",
+          "kind": "summary",
+          "fields": [
+            {
+              "key": "ssid",
+              "label": "Name (SSID)",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "ap",
+              "label": "Wireless AP",
+              "kind": "boolean",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "broadcast",
+              "label": "Broadcast Name",
+              "kind": "boolean",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "local_access",
+              "label": "Allow guest to access My Local Network",
+              "kind": "boolean",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": "advanced_home.read",
+          "label": "Open page",
+          "effect": "read"
+        },
+        {
+          "id": "system.reboot",
+          "label": "Reboot",
+          "effect": "disruptive"
+        },
+        {
+          "id": "advanced_home.statistics.open",
+          "label": "Show Statistics",
+          "effect": "read"
+        },
+        {
+          "id": "advanced_home.connection.open",
+          "label": "Connection Status",
+          "effect": "read"
+        }
+      ]
+    },
+    {
+      "id": "advanced.statistics",
+      "navigation": [
+        "ADVANCED",
+        "ADVANCED Home",
+        "Show Statistics"
+      ],
+      "evidence": "screenshot",
+      "source_ids": [
+        "S08"
+      ],
+      "render_state": "complete",
+      "presentation": "popup",
+      "fields": 10,
+      "operations": 3,
+      "sections": [
+        {
+          "id": "system",
+          "label": "System Up Time",
+          "kind": "summary",
+          "fields": [
+            {
+              "key": "uptime",
+              "label": "System Up Time",
+              "kind": "duration",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            }
+          ]
+        },
+        {
+          "id": "ports",
+          "label": "Port statistics",
+          "kind": "table",
+          "fields": [
+            {
+              "key": "port",
+              "label": "Port",
+              "kind": "enum",
+              "editable": "no",
+              "options_visible": [
+                "WAN",
+                "LAN1",
+                "LAN2",
+                "LAN3",
+                "LAN4",
+                "2.4G WLAN b/g/n",
+                "5G WLAN a/n/ac"
+              ],
+              "sensitive": false
+            },
+            {
+              "key": "status",
+              "label": "Status",
+              "kind": "text",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "tx_packets",
+              "label": "TxPkts",
+              "kind": "integer",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "rx_packets",
+              "label": "RxPkts",
+              "kind": "integer",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "collisions",
+              "label": "Collisions",
+              "kind": "integer",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "tx_bytes_per_second",
+              "label": "Tx B/s",
+              "kind": "integer",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "rx_bytes_per_second",
+              "label": "Rx B/s",
+              "kind": "integer",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "uptime",
+              "label": "Up Time",
+              "kind": "duration",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            }
+          ]
+        },
+        {
+          "id": "polling",
+          "label": "Polling",
+          "kind": "controls",
+          "fields": [
+            {
+              "key": "poll_seconds",
+              "label": "Poll Interval",
+              "kind": "integer",
+              "editable": "yes",
+              "options_visible": [],
+              "sensitive": false,
+              "manual_control": {
+                "kind": "entry",
+                "page": 165
+              }
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": "statistics.read",
+          "label": "Load popup",
+          "effect": "read"
+        },
+        {
+          "id": "statistics.set_interval",
+          "label": "Set Interval",
+          "effect": "unknown"
+        },
+        {
+          "id": "statistics.stop",
+          "label": "Stop",
+          "effect": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "advanced.connection_status",
+      "navigation": [
+        "ADVANCED",
+        "ADVANCED Home",
+        "Connection Status"
+      ],
+      "evidence": "screenshot",
+      "source_ids": [
+        "S09"
+      ],
+      "render_state": "complete",
+      "presentation": "popup",
+      "fields": 7,
+      "operations": 4,
+      "sections": [
+        {
+          "id": "lease",
+          "label": "Connection Status",
+          "kind": "summary",
+          "fields": [
+            {
+              "key": "address",
+              "label": "IP Address",
+              "kind": "ipv4",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "mask",
+              "label": "Subnet Mask",
+              "kind": "ipv4",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "gateway",
+              "label": "Default Gateway",
+              "kind": "ipv4",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "dhcp_server",
+              "label": "DHCP Server",
+              "kind": "ipv4",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "dns_server",
+              "label": "DNS Server",
+              "kind": "ipv4",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": true
+            },
+            {
+              "key": "lease_obtained",
+              "label": "Lease Obtained",
+              "kind": "duration",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            },
+            {
+              "key": "lease_expires",
+              "label": "Lease Expires",
+              "kind": "duration",
+              "editable": "no",
+              "options_visible": [],
+              "sensitive": false
+            }
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": "connection.read",
+          "label": "Load popup",
+          "effect": "read"
+        },
+        {
+          "id": "connection.release",
+          "label": "Release",
+          "effect": "disruptive"
+        },
+        {
+          "id": "connection.renew",
+          "label": "Renew",
+          "effect": "disruptive"
+        },
+        {
+          "id": "connection.close",
+          "label": "Close Window",
+          "effect": "local"
+        }
+      ]
+    },
+    {
+      "id": "basic.readyshare",
+      "navigation": [
+        "BASIC",
+        "ReadySHARE"
+      ],
+      "evidence": "menu_only",
+      "source_ids": [
+        "S01"
+      ],
+      "render_state": "unopened",
+      "presentation": "menu",
+      "fields": 0,
+      "operations": 0,
+      "sections": [],
+      "actions": []
+    },
+    {
+      "id": "linked.access_control",
+      "navigation": [
+        "BASIC",
+        "Attached Devices",
+        "Access Control"
+      ],
+      "evidence": "menu_only",
+      "source_ids": [
+        "S04"
+      ],
+      "render_state": "unopened",
+      "presentation": "menu",
+      "fields": 0,
+      "operations": 0,
+      "sections": [],
+      "actions": []
+    },
+    {
+      "id": "advanced.setup_wizard",
+      "navigation": [
+        "ADVANCED",
+        "Setup Wizard"
+      ],
+      "evidence": "menu_only",
+      "source_ids": [
+        "S07"
+      ],
+      "render_state": "unopened",
+      "presentation": "wizard",
+      "fields": 0,
+      "operations": 0,
+      "sections": [],
+      "actions": []
+    },
+    {
+      "id": "advanced.wps_wizard",
+      "navigation": [
+        "ADVANCED",
+        "WPS Wizard"
+      ],
+      "evidence": "menu_only",
+      "source_ids": [
+        "S07"
+      ],
+      "render_state": "unopened",
+      "presentation": "wizard",
+      "fields": 0,
+      "operations": 0,
+      "sections": [],
+      "actions": []
+    },
+    {
+      "id": "advanced.setup",
+      "navigation": [
+        "ADVANCED",
+        "Setup"
+      ],
+      "evidence": "menu_only",
+      "source_ids": [
+        "S07"
+      ],
+      "render_state": "unopened",
+      "presentation": "menu",
+      "fields": 0,
+      "operations": 0,
+      "sections": [],
+      "actions": []
+    },
+    {
+      "id": "advanced.usb_storage",
+      "navigation": [
+        "ADVANCED",
+        "USB Storage"
+      ],
+      "evidence": "menu_only",
+      "source_ids": [
+        "S07"
+      ],
+      "render_state": "unopened",
+      "presentation": "menu",
+      "fields": 0,
+      "operations": 0,
+      "sections": [],
+      "actions": []
+    },
+    {
+      "id": "advanced.security",
+      "navigation": [
+        "ADVANCED",
+        "Security"
+      ],
+      "evidence": "menu_only",
+      "source_ids": [
+        "S07"
+      ],
+      "render_state": "unopened",
+      "presentation": "menu",
+      "fields": 0,
+      "operations": 0,
+      "sections": [],
+      "actions": []
+    },
+    {
+      "id": "advanced.downloader",
+      "navigation": [
+        "ADVANCED",
+        "Downloader"
+      ],
+      "evidence": "menu_only",
+      "source_ids": [
+        "S07"
+      ],
+      "render_state": "unopened",
+      "presentation": "menu",
+      "fields": 0,
+      "operations": 0,
+      "sections": [],
+      "actions": []
+    },
+    {
+      "id": "advanced.administration",
+      "navigation": [
+        "ADVANCED",
+        "Administration"
+      ],
+      "evidence": "menu_only",
+      "source_ids": [
+        "S07"
+      ],
+      "render_state": "unopened",
+      "presentation": "menu",
+      "fields": 0,
+      "operations": 0,
+      "sections": [],
+      "actions": []
+    },
+    {
+      "id": "advanced.advanced_setup",
+      "navigation": [
+        "ADVANCED",
+        "Advanced Setup"
+      ],
+      "evidence": "menu_only",
+      "source_ids": [
+        "S07"
+      ],
+      "render_state": "unopened",
+      "presentation": "menu",
+      "fields": 0,
+      "operations": 0,
+      "sections": [],
+      "actions": []
+    }
+  ]
+}

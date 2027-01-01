@@ -1,0 +1,304 @@
+{
+  "schema_version": 1,
+  "observed_on": {
+    "model": "R6900v2",
+    "firmware": "V1.2.1.92"
+  },
+  "operations": [
+    {
+      "action": "SOAPLogin",
+      "service": "DeviceConfig:1",
+      "inputs": [
+        "Username",
+        "Password"
+      ],
+      "outputs": [
+        "session cookie"
+      ],
+      "authentication": "admin credentials",
+      "modifies_configuration": false,
+      "method": "POST",
+      "path": "/soap/server_sa/"
+    },
+    {
+      "action": "GetInfo",
+      "service": "DeviceInfo:1",
+      "inputs": [],
+      "outputs": [
+        "ModelName",
+        "Firmwareversion"
+      ],
+      "authentication": "session cookie",
+      "modifies_configuration": false,
+      "method": "POST",
+      "path": "/soap/server_sa/"
+    },
+    {
+      "action": "GetAttachDevice",
+      "service": "DeviceInfo:1",
+      "inputs": [],
+      "outputs": [
+        "NewAttachDevice"
+      ],
+      "authentication": "session cookie",
+      "modifies_configuration": false,
+      "method": "POST",
+      "path": "/soap/server_sa/"
+    },
+    {
+      "action": "GetInfo",
+      "service": "WANIPConnection:1",
+      "inputs": [],
+      "outputs": [
+        "NewEnable",
+        "NewConnectionType",
+        "NewAddressingType",
+        "NewExternalIPAddress",
+        "NewSubnetMask",
+        "NewDefaultGateway",
+        "NewMaxMTUSize",
+        "NewDNSEnabled",
+        "NewDNSServers",
+        "NewMACAddressOverride"
+      ],
+      "authentication": "session cookie",
+      "modifies_configuration": false,
+      "method": "POST",
+      "path": "/soap/server_sa/"
+    },
+    {
+      "action": "GetAttachDevice2",
+      "service": "DeviceInfo:1",
+      "inputs": [],
+      "outputs": [
+        "NewAttachDevice/Device/IP",
+        "NewAttachDevice/Device/ConnectionType",
+        "NewAttachDevice/Device/Linkspeed",
+        "NewAttachDevice/Device/SignalStrength",
+        "NewAttachDevice/Device/AllowOrBlock"
+      ],
+      "authentication": "session cookie",
+      "modifies_configuration": false,
+      "method": "POST",
+      "path": "/soap/server_sa/"
+    },
+    {
+      "action": "GetInfo",
+      "service": "DeviceConfig:1",
+      "inputs": [],
+      "outputs": [
+        "NewBlockSiteEnable"
+      ],
+      "authentication": "session cookie",
+      "modifies_configuration": false,
+      "method": "POST",
+      "path": "/soap/server_sa/"
+    },
+    {
+      "action": "GetTrafficMeterOptions",
+      "service": "DeviceConfig:1",
+      "inputs": [],
+      "outputs": [
+        "NewControlOption",
+        "NewMonthlyLimit",
+        "RestartHour",
+        "RestartMinute",
+        "RestartDay"
+      ],
+      "authentication": "session cookie",
+      "modifies_configuration": false,
+      "method": "POST",
+      "path": "/soap/server_sa/"
+    },
+    {
+      "action": "GetInfo",
+      "service": "LANConfigSecurity:1",
+      "inputs": [],
+      "outputs": [
+        "NewLANIP",
+        "NewLANSubnet",
+        "NewDHCPEnabled"
+      ],
+      "authentication": "session cookie",
+      "modifies_configuration": false,
+      "method": "POST",
+      "path": "/soap/server_sa/"
+    },
+    {
+      "action": "GetInfo",
+      "service": "WLANConfiguration:1",
+      "inputs": [],
+      "outputs": [
+        "NewEnable",
+        "NewSSIDBroadcast",
+        "NewStatus",
+        "NewChannel",
+        "NewWirelessMode",
+        "NewBasicEncryptionModes",
+        "NewWPAEncryptionModes"
+      ],
+      "authentication": "session cookie",
+      "modifies_configuration": false,
+      "method": "POST",
+      "path": "/soap/server_sa/"
+    },
+    {
+      "action": "GetGuestAccessEnabled",
+      "service": "WLANConfiguration:1",
+      "inputs": [],
+      "outputs": [
+        "NewGuestAccessEnabled"
+      ],
+      "authentication": "session cookie",
+      "modifies_configuration": false,
+      "method": "POST",
+      "path": "/soap/server_sa/"
+    },
+    {
+      "action": "Get5GInfo",
+      "service": "WLANConfiguration:1",
+      "inputs": [],
+      "outputs": [
+        "NewEnable",
+        "NewSSIDBroadcast",
+        "NewStatus",
+        "NewChannel",
+        "NewWirelessMode",
+        "NewBasicEncryptionModes",
+        "NewWPAEncryptionModes"
+      ],
+      "authentication": "session cookie",
+      "modifies_configuration": false,
+      "method": "POST",
+      "path": "/soap/server_sa/"
+    },
+    {
+      "action": "Get5GGuestAccessEnabled",
+      "service": "WLANConfiguration:1",
+      "inputs": [],
+      "outputs": [
+        "NewGuestAccessEnabled"
+      ],
+      "authentication": "session cookie",
+      "modifies_configuration": false,
+      "method": "POST",
+      "path": "/soap/server_sa/"
+    },
+    {
+      "action": "IsSmartConnectEnabled",
+      "service": "WLANConfiguration:1",
+      "inputs": [],
+      "outputs": [
+        "NewSmartConnectEnable"
+      ],
+      "authentication": "session cookie",
+      "modifies_configuration": false,
+      "method": "POST",
+      "path": "/soap/server_sa/"
+    },
+    {
+      "action": "GetBlockDeviceEnableStatus",
+      "service": "DeviceConfig:1",
+      "inputs": [],
+      "outputs": [
+        "NewBlockDeviceEnable"
+      ],
+      "authentication": "session cookie",
+      "modifies_configuration": false,
+      "method": "POST",
+      "path": "/soap/server_sa/"
+    },
+    {
+      "action": "GetEnableStatus",
+      "service": "ParentalControl:1",
+      "inputs": [],
+      "outputs": [
+        "ParentalControl"
+      ],
+      "authentication": "session cookie",
+      "modifies_configuration": false,
+      "method": "POST",
+      "path": "/soap/server_sa/"
+    },
+    {
+      "action": "GetSystemInfo",
+      "service": "DeviceInfo:1",
+      "inputs": [],
+      "outputs": [
+        "NewCPUUtilization",
+        "NewMemoryUtilization",
+        "NewPhysicalMemory",
+        "NewPhysicalFlash",
+        "NewAvailableFlash"
+      ],
+      "authentication": "session cookie",
+      "modifies_configuration": false,
+      "method": "POST",
+      "path": "/soap/server_sa/"
+    },
+    {
+      "action": "GetQoSEnableStatus",
+      "service": "AdvancedQoS:1",
+      "inputs": [],
+      "outputs": [
+        "NewQoSEnableStatus"
+      ],
+      "authentication": "session cookie",
+      "modifies_configuration": false,
+      "method": "POST",
+      "path": "/soap/server_sa/"
+    },
+    {
+      "action": "GetBandwidthControlOptions",
+      "service": "AdvancedQoS:1",
+      "inputs": [],
+      "outputs": [
+        "NewUplinkBandwidth",
+        "NewDownlinkBandwidth",
+        "NewSettingMethod"
+      ],
+      "authentication": "session cookie",
+      "modifies_configuration": false,
+      "method": "POST",
+      "path": "/soap/server_sa/"
+    },
+    {
+      "action": "GetTrafficMeterEnabled",
+      "service": "DeviceConfig:1",
+      "inputs": [],
+      "outputs": [
+        "NewTrafficMeterEnable"
+      ],
+      "authentication": "session cookie",
+      "modifies_configuration": false,
+      "method": "POST",
+      "path": "/soap/server_sa/"
+    },
+    {
+      "action": "GetTrafficMeterStatistics",
+      "service": "DeviceConfig:1",
+      "inputs": [],
+      "outputs": [
+        "NewTodayConnectionTime",
+        "NewTodayUpload",
+        "NewTodayDownload",
+        "NewYesterdayConnectionTime",
+        "NewYesterdayUpload",
+        "NewYesterdayDownload",
+        "NewWeekConnectionTime",
+        "NewWeekUpload",
+        "NewWeekDownload",
+        "NewMonthConnectionTime",
+        "NewMonthUpload",
+        "NewMonthDownload",
+        "NewLastMonthConnectionTime",
+        "NewLastMonthUpload",
+        "NewLastMonthDownload"
+      ],
+      "authentication": "session cookie",
+      "modifies_configuration": false,
+      "method": "POST",
+      "path": "/soap/server_sa/"
+    }
+  ]
+}

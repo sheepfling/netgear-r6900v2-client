@@ -1,0 +1,176 @@
+{
+  "captured_at": "2027-01-01T03:08:44.094573Z",
+  "header": {
+    "model": "R6900v2",
+    "firmware": "V1.2.1.92_1.0.1",
+    "choices": [
+      "Auto",
+      "English",
+      "Deutsch",
+      "简体中文",
+      "繁體中文",
+      "日本語",
+      "한국어",
+      "Русский",
+      "Español",
+      "Polski",
+      "Français",
+      "Italiano",
+      "Svenska",
+      "Dansk",
+      "Nederlands",
+      "Ελληνικά",
+      "Norsk",
+      "Čeština",
+      "Slovenščina",
+      "Português",
+      "Magyar",
+      "Română",
+      "Suomi",
+      "Türk",
+      "Slovenčin"
+    ],
+    "language_options": 25
+  },
+  "sidebar": {
+    "groups": [
+      {
+        "heading": "Setup",
+        "labels": [
+          "Internet Setup",
+          "Wireless Setup",
+          "Guest Network",
+          "WAN Setup",
+          "LAN Setup",
+          "QoS Setup"
+        ],
+        "unresolved": 0
+      },
+      {
+        "heading": "USB Storage",
+        "labels": [
+          "ReadySHARE Printer",
+          "Netgear ReadySHARE Vault"
+        ],
+        "unresolved": 1
+      },
+      {
+        "heading": "Security",
+        "labels": [
+          "Parental Controls",
+          "Access Control",
+          "Block Sites",
+          "Block Services",
+          "Schedule",
+          "E-mail",
+          "ARP Protection/IP-MAC Binding"
+        ],
+        "unresolved": 0
+      },
+      {
+        "heading": "NETGEAR Downloader",
+        "labels": [
+          "Downloader Settings",
+          "Download Manager"
+        ],
+        "unresolved": 0
+      },
+      {
+        "heading": "Administration",
+        "labels": [
+          "Router Status",
+          "Logs",
+          "Attached Devices",
+          "Backup Settings",
+          "Set Password",
+          "NTP Settings",
+          "Firmware Update"
+        ],
+        "unresolved": 0
+      },
+      {
+        "heading": "Advanced Setup",
+        "labels": [
+          "Advanced Wireless Settings",
+          "Wireless Access Point",
+          "Router / AP / Bridge Mode",
+          "Wireless Repeating Function",
+          "Port Forwarding / Port Triggering",
+          "Dynamic DNS",
+          "VPN Service",
+          "Static Routes",
+          "Web Services Management",
+          "USB Settings",
+          "UPnP",
+          "IPv6",
+          "Traffic Meter",
+          "LED Control Settings",
+          "Device Mode",
+          "VLAN / Bridge Settings",
+          "Facebook Wi-Fi"
+        ],
+        "unresolved": 0
+      }
+    ]
+  },
+  "menu": {
+    "model": "R6900v2",
+    "items": [
+      "Home",
+      "Internet",
+      "Wireless",
+      "Attached Devices",
+      "Parental Controls",
+      "ReadySHARE",
+      "Guest Network",
+      "NETGEAR Downloader"
+    ]
+  },
+  "frames": 2,
+  "forms": 1,
+  "widgets": [
+    {
+      "kind": "text",
+      "disabled": false,
+      "required": false,
+      "options": 0
+    },
+    {
+      "kind": "button",
+      "disabled": false,
+      "required": false,
+      "options": 0
+    },
+    {
+      "kind": "checkbox",
+      "disabled": false,
+      "required": false,
+      "options": 0
+    },
+    {
+      "kind": "button",
+      "disabled": false,
+      "required": false,
+      "options": 0
+    },
+    {
+      "kind": "checkbox",
+      "disabled": false,
+      "required": false,
+      "options": 0
+    },
+    {
+      "kind": "button",
+      "disabled": false,
+      "required": false,
+      "options": 0
+    }
+  ],
+  "visible_positions": [
+    1,
+    2
+  ],
+  "method": "GET",
+  "path": "/",
+  "status": 200
+}
