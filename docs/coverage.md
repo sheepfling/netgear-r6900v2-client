@@ -1,6 +1,6 @@
 # R6900v2 coverage
 
-28 of 33 target features have at least one validated read on firmware
+29 of 33 target features have at least one verified operation on firmware
 `V1.2.1.92`. Safari displayed the full build `V1.2.1.92_1.0.1`.
 Live DHCP reads covered empty, one-row and two-row reservation tables.
 Live forwarding reads covered empty and single-rule tables.
@@ -12,7 +12,7 @@ separately from SDK support. Only Advanced Wireless Settings displayed its
 contents before reauthentication. Its controls included radio scheduling,
 fragmentation and CTS/RTS thresholds, preamble mode, transmit power, WPS,
 implicit beamforming, MU-MIMO and airtime fairness. No values were saved.
-Checked items indicate the specific read operations below. Unchecked items
+Checked items indicate the specific operations below. Unchecked items
 remain unverified on this firmware.
 
 The [verified SOAP registry](verified-soap.json) includes login and 19 reads.
@@ -45,7 +45,7 @@ DNS updates, time synchronization and VLAN enforcement remain unverified.
 - [x] Router information (model)
 - [x] Firmware information (version)
 - [x] System uptime (seconds)
-- [ ] Reboot (form observed, submission tested offline)
+- [x] Reboot (one SDK submission, lower uptime and ready WAN after reconnection)
 - [ ] Configuration backup and restore ([native download verified](sdk-operations.md), restore submission tested offline)
 - [x] System logs (sanitized events, local times and 11 logging categories)
 

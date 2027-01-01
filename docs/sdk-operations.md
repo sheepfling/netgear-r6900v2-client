@@ -90,8 +90,10 @@ has not been tested. Factory reset is unsupported.
 
 Use an authenticated sync or async client in a reviewed maintenance job.
 These SDK methods require explicit `confirm=True` and check the target
-address, model and firmware. The live R6900v2 forms were parsed without
-submitting them. Submission and failure tests used simulated responses.
+address, model and firmware. One live reboot returned HTTP 200. After reconnecting to the router LAN,
+a new session confirmed reduced uptime, WAN readiness, an empty forwarding
+table and no differences across the modeled settings. Restore and DDNS
+forms were parsed live. Their submissions used simulated responses only.
 Keep HTTP traces disabled. Session URLs, account fields and archives are private.
 
 - `router.reboot(confirm=True)` submits once. Reconnect in a new session

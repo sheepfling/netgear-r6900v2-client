@@ -25,8 +25,9 @@ and separate UDP and combined TCP/UDP single-port rules. Each test
 verified cleanup. Multi-port ranges have offline coverage only.
 
 Both clients expose [maintenance methods](docs/sdk-operations.md#maintenance)
-for reboot, native restore and existing DDNS accounts. Live checks validated
-the forms only. Actual submissions have synthetic coverage.
+for reboot, native restore and existing DDNS accounts. One live reboot
+was verified by lower uptime, a ready WAN and matching settings after
+reconnection. Restore and DDNS submissions have synthetic coverage only.
 
 Both Python clients have an experimental [single-band radio switch](docs/network-controls.md#explicit-radio-changes).
 The save workflow has offline coverage only. Disabling requires confirmed wired access.
