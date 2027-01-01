@@ -173,7 +173,7 @@ def test_fail_closed_before_io() -> None:
     with respx.mock as mock, closing(NetgearClient(_HOST, "admin", "test")) as client:
         with pytest.raises(RouterError, match="confirmation"):
             client.apply_forward(_CREATE, expected=[])
-        with pytest.raises(RouterError, match="sole expected"):
+        with pytest.raises(RouterError, match="unique matching"):
             client.apply_forward(_DELETE, expected=[_FIRST.summary()], confirm=True)
         with pytest.raises(RouterError, match="protocol"):
             client.apply_forward(
@@ -321,3 +321,95 @@ def test_contiguous_forward_range() -> None:
         assert client.apply_forward(NetworkRequest(forward=row), expected=[], confirm=True) == [row.summary()]
         fields = parse_qs(cast(Call, post.calls[0]).request.content.decode())
         assert fields["h_pfw_ex_range"] == fields["h_pfw_in_range"] == ["54321-54323"]
+
+
+def _pair_listing(port: int = 54322, octet: int = 26) -> str:
+    first = _listing("First")
+    extra = (
+        _listing("Other")
+        .split("</tr>")[1]
+        .replace("value=1", "value=2")
+        .replace("<td>1</td>", "<td>2</td>")
+        .replace("54321", str(port))
+        .replace("25", str(octet))
+    )
+    return first.replace("^1", f"*Other;10.0.0.{octet}^2").replace("</table>", extra + "</tr></table>")
+
+
+def _pair_editor() -> str:
+    return (
+        _editor("Other")
+        .replace("10.0.0.25", "10.0.0.26")
+        .replace("54321", "54322")
+        .replace("*Other;", "*First;10.0.0.25*Other;")
+        .replace("^1", "^2")
+        .replace('h_ruleSelect value="1"', 'h_ruleSelect value="2"')
+    )
+
+
+def test_remap_second_rule_and_remove_it() -> None:
+    before = parse_forwards(_pair_listing().encode())
+    span = PortRange(start=54323, end=54323)
+    new = ForwardRequest(
+        service="Other", protocol="TCP", server_ip=IPv4Address("10.0.0.27"), external=span, internal=span
+    )
+    edit = NetworkRequest(operation="edit", expected_forward=before[1], forward=new)
+    changed = _pair_listing(54323, 27)
+    with respx.mock as mock, closing(NetgearClient(_HOST, "admin", "test")) as client:
+        _lan(mock)
+        mock.get(_LIST).mock(
+            side_effect=[
+                httpx.Response(200, text=s) for s in (_pair_listing(), changed, changed, changed, _listing("First"))
+            ]
+        )
+        editor = _pair_editor()
+        posts = mock.post(_POST).mock(
+            side_effect=[
+                httpx.Response(200, text=s)
+                for s in (editor, "", editor.replace("54322", "54323").replace("10.0.0.26", "10.0.0.27"), "")
+            ]
+        )
+        result = client.apply_forward(edit, expected=before, confirm=True, remap=True)
+        assert result == [before[0], new.summary()]
+        delete = NetworkRequest(operation="delete", expected_forward=new.summary())
+        assert client.apply_forward(delete, expected=result, confirm=True) == before[:1]
+        bodies = [parse_qs(cast(Call, posts.calls[i]).request.content.decode()) for i in range(4)]
+        assert all(body["ruleSelect"] == body["h_ruleSelect"] == ["2"] for body in bodies)
+        assert bodies[1]["edit"] == ["1"] and bodies[1]["c4_pfw_ip"] == ["10.0.0.27"]
+        assert bodies[1]["h_pfw_ex_range"] == ["54323-54323"]
+
+
+def test_second_rule_refuses_duplicate_radio() -> None:
+    before = parse_forwards(_pair_listing().encode())
+    request = NetworkRequest(operation="delete", expected_forward=before[1])
+    with respx.mock as mock, closing(NetgearClient(_HOST, "admin", "test")) as client:
+        _lan(mock)
+        mock.get(_LIST).respond(200, text=_pair_listing().replace("RouteSelect value=2", "RouteSelect value=1"))
+        with pytest.raises(RouterError, match="No rule change"):
+            client.apply_forward(request, expected=before, confirm=True)
+
+
+def test_create_alongside_existing_rule() -> None:
+    before = [_FIRST.summary()]
+    span = PortRange(start=54322, end=54322)
+    new = ForwardRequest(
+        service="Other", protocol="TCP", server_ip=IPv4Address("10.0.0.26"), external=span, internal=span
+    )
+    with respx.mock as mock, closing(NetgearClient(_HOST, "admin", "test")) as client:
+        _lan(mock)
+        mock.get(_LIST).mock(side_effect=[httpx.Response(200, text=s) for s in (_listing("First"), _pair_listing())])
+        mock.get(_ADD).respond(200, text=_editor().replace("^0", "*First;10.0.0.25^1"))
+        post = mock.post(_POST).respond(200)
+        result = client.apply_forward(NetworkRequest(forward=new), expected=before, confirm=True)
+        assert result == [*before, new.summary()]
+        assert post.call_count == 1
+
+
+def test_remap_rejects_unrelated_rule_conflict() -> None:
+    before = parse_forwards(_pair_listing().encode())
+    request = NetworkRequest(operation="edit", expected_forward=before[1], forward=_proposal("Other"))
+    with respx.mock as mock, closing(NetgearClient(_HOST, "admin", "test")) as client:
+        _lan(mock)
+        with pytest.raises(RouterError, match="conflicts"):
+            client.apply_forward(request, expected=before, confirm=True, remap=True)
+        assert len(mock.calls) == 1

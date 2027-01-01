@@ -25,6 +25,8 @@ _WORKFLOWS: Final = (
     ("dhcp", ("Dhcp",)),
     ("firewall", ("Firewall",)),
     ("forwarding", ("read_forward_page", "apply_forward")),
+    ("lan_changes", ("save_lan_change",)),
+    ("guest", ("read_guest_form", "guest_profile")),
     ("reservations", ("apply_reservation",)),
     ("primary", ("read_primary_form", "primary_snapshot", "apply_primary")),
     ("dns", ("submit_dns",)),

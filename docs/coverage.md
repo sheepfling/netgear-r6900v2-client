@@ -3,7 +3,7 @@
 29 of 33 target features have at least one verified operation on firmware
 `V1.2.1.92`. Safari displayed the full build `V1.2.1.92_1.0.1`.
 Live DHCP reads covered empty, one-row and two-row reservation tables.
-Live forwarding reads covered empty and single-rule tables.
+Live forwarding reads covered empty, one-rule and two-rule tables.
 Populated static routes, trigger rules, UPnP mappings,
 site keywords, service rules, radio-off periods and offline allow/block lists
 have synthetic tests only.
@@ -55,7 +55,7 @@ DNS updates, time synchronization and VLAN enforcement remain unverified.
 - [x] LAN configuration (router IPv4 address and mask)
 - [x] DNS configuration (automatic selection, enabled flag and ordered upstream server list, one manual resolver and return to automatic verified live)
 - [x] DHCP configuration (server switch and configured IPv4 pool bounds)
-- [x] DHCP reservations ([creation, rename, readback and cleanup verified live](network-controls.md#dhcp-hardware-check))
+- [x] DHCP reservations ([creation, rename, reassignment, readback and cleanup verified live](network-controls.md#dhcp-hardware-check))
 - [x] Static routes (empty list verified live, populated summaries synthetic only)
 - [x] IPv6 (selected mode and nine choices, disabled during live validation)
 
@@ -72,7 +72,7 @@ DNS updates, time synchronization and VLAN enforcement remain unverified.
 
 - [x] Attached devices (IP, MAC, name, connection type, link speed, signal and access status from a single counted response)
 - [x] Access control (switches, new-device policy, connected devices and empty offline lists)
-- [x] Port forwarding (ten presets and [browser and async SDK creation, rename and cleanup](network-controls.md#explicit-forwarding-changes) verified live)
+- [x] Port forwarding (ten presets and [creation, rename, two-rule remapping and cleanup](network-controls.md#explicit-forwarding-changes) verified live)
 - [x] Port triggering (global switch, timeout and empty list)
 - [x] Firewall settings (WAN protection, DMZ switch, ping, NAT, SIP ALG, IGMP proxy and VPN passthrough)
 - [x] UPnP (switch, advertisement period, TTL and empty mappings)

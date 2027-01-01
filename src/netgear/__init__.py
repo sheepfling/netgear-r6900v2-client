@@ -22,8 +22,10 @@ from .config import RouterConfig
 from .dhcp import DhcpReservation, DhcpSettings, DhcpSnapshot
 from .dns import DnsRequest, DnsStatus, dns_status
 from .firewall import ForwardPreset, PortForward, PortRange, TriggerRule, TriggerStatus, UpnpMapping, UpnpStatus
+from .guest import GuestChange, GuestSnapshot
 from .internet import InternetSettings
 from .inventory import DeviceInventory, InventoryDevice
+from .lan_changes import AccessChange
 from .lease import WanLease
 from .maintenance import DdnsAccount, DdnsChange, MaintenanceSubmission
 from .management import (
@@ -85,8 +87,9 @@ from .policies import (
     SiteBlocking,
     Weekday,
 )
-from .primary import PrimarySnapshot
+from .primary import PrimarySnapshot, SsidChange
 from .qos import DevicePriority, Priority, QosSettings, ServicePriority
+from .reservations import PoolChange
 from .rotation import plan_password_rotation
 from .routing import StaticRoute
 from .services import RouterService, Status
@@ -97,6 +100,7 @@ from .wifi_plan import BandPlan, BandVerification, WifiPlan, WifiRequest, WifiVe
 from .wireless import GuestBand, GuestSettings, PrimaryBand, PrimarySettings, SecurityMode
 
 __all__ = [
+    "AccessChange",
     "AccessControl",
     "AccessDevice",
     "AccessStatus",
@@ -136,7 +140,9 @@ __all__ = [
     "ForwardPreset",
     "ForwardRequest",
     "GuestBand",
+    "GuestChange",
     "GuestSettings",
+    "GuestSnapshot",
     "IPv6Mode",
     "IPv6Status",
     "Interface",
@@ -159,6 +165,7 @@ __all__ = [
     "NtpStatus",
     "OperationMode",
     "ParentalControls",
+    "PoolChange",
     "PortForward",
     "PortMapping",
     "PortRange",
@@ -184,6 +191,7 @@ __all__ = [
     "ServicePriority",
     "ServiceRule",
     "SiteBlocking",
+    "SsidChange",
     "StaticRoute",
     "Statistics",
     "Status",

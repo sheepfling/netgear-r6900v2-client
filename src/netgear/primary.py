@@ -9,7 +9,7 @@ from urllib.parse import parse_qsl, urlencode
 
 import httpx
 from lxml import etree
-from pydantic import Field, SecretBytes, SecretStr
+from pydantic import Field, SecretBytes, SecretStr, field_validator
 
 from ._model import Record
 from ._network import Channel5, Channel24
@@ -19,7 +19,7 @@ from .soap import RouterError
 from .wifi_plan import WifiRequest
 from .wireless import PrimarySettings, parse_primary
 
-__all__ = ["PrimarySnapshot"]
+__all__ = ["PrimarySnapshot", "SsidChange"]
 
 PRIMARY_PAGE: Final = "/WLG_dualband_idx.htm&todo=cfg_init"
 LOW_PAGE: Final = "/WLG_2g_wireless2.htm&todo=wifi_primary_init"
@@ -102,10 +102,26 @@ class PrimarySnapshot(Record):
     revision: SecretBytes = Field(exclude=True, repr=False)
 
 
+class SsidChange(Record):
+    """A single private SSID on the reviewed dual-band profile."""
+
+    band: Literal["2.4", "5"]
+    ssid: SecretStr = Field(exclude=True, repr=False, min_length=1, max_length=32)
+
+    @field_validator("ssid")
+    @classmethod
+    def validate_name(cls, value: SecretStr) -> SecretStr:
+        """Limit names to printable ASCII without leading or trailing spaces."""
+        name = value.get_secret_value()
+        if not re.fullmatch(r"[ -~]{1,32}", name) or name != name.strip():
+            raise ValueError("Expected 1 to 32 printable ASCII characters without edge whitespace.")
+        return value
+
+
 class PrimaryChange(Record):
     """One reviewed field with a private replacement value."""
 
-    name: Literal["h_w_channel", "h_w_channel_an", "passphrase", "passphrase_an"]
+    name: Literal["ssid", "ssid_an", "h_w_channel", "h_w_channel_an", "passphrase", "passphrase_an"]
     value: SecretStr = Field(exclude=True, repr=False)
 
 
@@ -166,7 +182,7 @@ def primary_form(parent: bytes, low: bytes, high: bytes) -> PrimaryForm:
                 raise ValueError
         if not fields["passphrase" + suffix].strip("*") or len(fields["ssid" + suffix]) > 32:
             raise ValueError
-        for control in ("passphrase", "w_channel"):
+        for control in ("ssid", "passphrase", "w_channel"):
             if band.root.find(f".//*[@name='{control}{suffix}'][@disabled]") is not None:
                 raise ValueError
         validate_wifi_key(SecretStr(fields["passphrase" + suffix]))
@@ -193,8 +209,12 @@ def primary_form(parent: bytes, low: bytes, high: bytes) -> PrimaryForm:
     )
 
 
-def primary_change(request: WifiRequest, key: SecretStr | None) -> PrimaryChange:
+def primary_change(request: WifiRequest | SsidChange, key: SecretStr | None) -> PrimaryChange:
     """Return the single allowed form field and its masked replacement."""
+    if isinstance(request, SsidChange):
+        if key is not None:
+            raise RouterError("Rename a network separately from rotating its key.")
+        return PrimaryChange(name="ssid" if request.band == "2.4" else "ssid_an", value=request.ssid)
     if (
         any(v is not None for v in (request.smart_connect, request.radio_2_4, request.radio_5))
         or sum(v is not None for v in (request.rotate_password, request.channel_2_4, request.channel_5)) != 1
@@ -265,7 +285,7 @@ async def apply_primary(
     username: str,
     password: SecretStr,
     verify: bool,
-    request: WifiRequest,
+    request: WifiRequest | SsidChange,
     expected: PrimarySnapshot,
     key: SecretStr | None,
     confirm: bool,

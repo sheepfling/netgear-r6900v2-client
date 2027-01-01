@@ -2,26 +2,74 @@
 
 import re
 from contextlib import suppress
-from typing import Final
+from ipaddress import IPv4Address
+from typing import Final, Self
 from urllib.parse import urlencode
 
 import httpx
 from lxml import etree
-from pydantic import SecretBytes, SecretStr
+from pydantic import SecretBytes, SecretStr, field_validator, model_validator
 
 from ._model import Record
-from .dhcp import Dhcp, DhcpSnapshot, parse_reservations, parse_settings
+from .dhcp import Dhcp, DhcpSettings, DhcpSnapshot, parse_reservations, parse_settings
 from .display import Display
 from .firewall import Firewall
 from .network_plan import NetworkRequest, plan_network, verify_dhcp_change
 from .soap import RouterError
 
-__all__ = ["apply_reservation"]
+__all__ = ["PoolChange", "apply_reservation"]
 
 LAN_PATH: Final[str] = "/LAN_lan.htm&todo=cfg_init"
 _EDITOR: Final[str] = "LAN_reserv_add.htm"
 _EDIT: Final[str] = "LAN_reserv_edit.htm"
 _LAN_FILE: Final[str] = "LAN_lan.htm"
+
+
+class PoolChange(Record):
+    """New inclusive endpoints for an existing DHCP pool on a /24 LAN."""
+
+    start: IPv4Address
+    end: IPv4Address
+
+    @field_validator("start", "end", mode="before")
+    @classmethod
+    def address_input(cls, value: object) -> str | IPv4Address:
+        """Reject non-text IPv4 encodings and implicit integer conversion."""
+        if not isinstance(value, (str, IPv4Address)):
+            raise ValueError("Supply a dotted IPv4 address.")
+        return value
+
+    @model_validator(mode="after")
+    def validate_range(self) -> Self:
+        """The reviewed pool controls accept an ordered pair in one /24."""
+        if (
+            self.start > self.end
+            or self.start.packed[:3] != self.end.packed[:3]
+            or self.start.packed[-1] == 0
+            or self.end.packed[-1] == 255
+        ):
+            raise ValueError("Choose an ordered range of host addresses within one /24.")
+        return self
+
+    def target(self, before: DhcpSnapshot) -> DhcpSnapshot:
+        """Validate subnet, router address and all configured reservations."""
+        current = before.settings
+        if not current.enabled or str(current.subnet_mask) != "255.255.255.0":
+            raise RouterError("Pool edits require enabled DHCP on a /24 LAN.")
+        updated = DhcpSettings(
+            enabled=True,
+            router_address=current.router_address,
+            subnet_mask=current.subnet_mask,
+            pool_start=self.start,
+            pool_end=self.end,
+        )
+        if (
+            updated == current
+            or self.start <= current.router_address <= self.end
+            or any(not self.start <= r.ip <= self.end for r in before.reservations)
+        ):
+            raise RouterError("Choose a different pool containing all reservations and excluding the router.")
+        return DhcpSnapshot(settings=updated, reservations=before.reservations)
 
 
 class ReservationForm(Record):
@@ -48,11 +96,11 @@ def _form(document: bytes, source: str) -> tuple[Display, SecretStr]:
     return page, SecretStr("/" + action.lstrip("/"))
 
 
-def encode_lan_action(document: bytes, before: DhcpSnapshot, request: NetworkRequest) -> ReservationForm:
+def encode_lan_action(document: bytes, before: DhcpSnapshot, request: NetworkRequest | PoolChange) -> ReservationForm:
     """Resolve the target against the fresh display before encoding its zero-based radio selection."""
-    creating = request.operation == "create"
+    creating = isinstance(request, NetworkRequest) and request.operation == "create"
     selection = ""
-    if not creating:
+    if isinstance(request, NetworkRequest) and not creating:
         target = request.expected_reservation
         position = before.reservation_index(target) if target else None
         if position is None:
@@ -73,7 +121,7 @@ def encode_lan_action(document: bytes, before: DhcpSnapshot, request: NetworkReq
         if [code for code, _ in page.options(key)].count(value) != 1:
             raise ValueError
     fields: dict[str, str] = {
-        "todo": "nbtscan" if creating else request.operation,
+        "todo": "save" if isinstance(request, PoolChange) else "nbtscan" if creating else request.operation,
         "this_file": _LAN_FILE,
         "next_file": _EDITOR if creating else _LAN_FILE,
         "SID": page.field("SID"),
@@ -83,7 +131,7 @@ def encode_lan_action(document: bytes, before: DhcpSnapshot, request: NetworkReq
         "sysRIPVersion": "Disable",
         "h_ruleSelect": selection,
     }
-    if not creating:
+    if isinstance(request, NetworkRequest) and not creating:
         fields["ruleSelect"] = selection
     for name in ("h_apmode", "h_wds", "h_rip_direction", "h_sysRIPVersion", "h_dhcp_server"):
         fields[name] = page.field(name)
@@ -93,14 +141,22 @@ def encode_lan_action(document: bytes, before: DhcpSnapshot, request: NetworkReq
         for index, octet in enumerate(address.split("."), 1):
             if index == 4 or not name.startswith("sysPool"):
                 fields[f"{name}{index}"] = octet
+    if isinstance(request, PoolChange):
+        request.target(before)
+        if (
+            page.field("todo") != "save"
+            or not page.field("Apply", "submit")
+            or page.root.find(".//input[@name='Apply'][@disabled]") is not None
+        ):
+            raise ValueError
+        fields["h_ruleSelect"] = page.field("h_ruleSelect")
+        for prefix, ip in (("sysPoolStartingAddr", request.start), ("sysPoolFinishAddr", request.end)):
+            page.field(prefix + "4", "text")
+            if page.root.find(f".//input[@name='{prefix}4'][@disabled]") is not None:
+                raise ValueError
+            fields["c4_" + prefix] = str(ip)
+            fields[prefix + "4"] = str(ip.packed[-1])
     return ReservationForm(action=action, body=SecretBytes(urlencode(fields).encode("ascii")))
-
-
-def validate_rename(request: NetworkRequest) -> None:
-    """Allow only a name change while retaining the original IP and MAC."""
-    old, new = request.expected_reservation, request.reservation
-    if not old or not new or old.ip != new.ip or old.mac.casefold() != new.mac.casefold() or old.name == new.name:
-        raise RouterError("Only reservation name changes are supported for edits.")
 
 
 def encode_reservation(document: bytes, request: NetworkRequest, before: DhcpSnapshot) -> ReservationForm:
@@ -123,7 +179,6 @@ def encode_reservation(document: bytes, request: NetworkRequest, before: DhcpSna
         "rsv_mac": row.mac.upper(),
     }
     if editing:
-        validate_rename(request)
         old = request.expected_reservation
         position = before.reservation_index(old) if old else None
         if (
@@ -138,7 +193,12 @@ def encode_reservation(document: bytes, request: NetworkRequest, before: DhcpSna
             raise ValueError
         fields["edit"] = "1"
         fields["h_ruleSelect"] = str(position)
-        fields["rsv_mac"] = page.field("rsv_mac", "text")
+        if row.mac.casefold() == old.mac.casefold():
+            fields["rsv_mac"] = page.field("rsv_mac", "text")
+        for field in ("rsv_mac", "rsv_ip1", "rsv_ip2", "rsv_ip3", "rsv_ip4"):
+            (control,) = page.root.findall(f".//input[@name='{field}']")
+            if control.get("readonly") is not None or control.get("disabled") is not None:
+                raise ValueError
     for index, octet in enumerate(str(row.ip).split("."), 1):
         fields[f"rsv_ip{index}"] = octet
     for name in ("dv_name", "rsv_mac", "rsv_ip1", "rsv_ip2", "rsv_ip3", "rsv_ip4"):
@@ -154,14 +214,17 @@ async def apply_reservation(
     request: NetworkRequest,
     expected: DhcpSnapshot,
     confirm: bool,
+    reassign: bool,
 ) -> DhcpSnapshot:
     """Submit once after fresh checks. Always attempt independent readback after a write."""
     if confirm is not True or host != "10.0.0.1":
         raise RouterError("Explicit confirmation and the approved router are required.")
     if request.forward or request.expected_forward:
         raise RouterError("Only DHCP reservation changes are supported.")
-    if request.operation == "edit":
-        validate_rename(request)
+    old, new = request.expected_reservation, request.reservation
+    moving = old is not None and new is not None and (old.ip != new.ip or old.mac.casefold() != new.mac.casefold())
+    if moving and reassign is not True:
+        raise RouterError("Only name changes are allowed without reassign=True.")
     deleting = request.operation == "delete"
     settings = expected.settings
     if not settings.enabled:
@@ -178,7 +241,9 @@ async def apply_reservation(
         not settings.pool_start <= row.ip <= settings.pool_end or not re.fullmatch(r"[A-Za-z0-9_-]{1,20}", row.name)
     ):
         raise RouterError("Use an in-pool address and a short ASCII device label.")
-    forwards = await Firewall(host, username, password, verify).list_port_forwards() if deleting else []
+    forwards = await Firewall(host, username, password, verify).list_port_forwards() if deleting or moving else []
+    if moving and new and any(rule.server_ip == new.ip for rule in forwards):
+        raise RouterError("A static forward targets the proposed assignment.")
     if plan_network(expected, forwards, request).reservation != request.operation:
         raise RouterError("Reservation request conflicts with the baseline or a static forward.")
     origin = f"https://{host}"

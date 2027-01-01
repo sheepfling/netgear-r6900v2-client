@@ -61,7 +61,7 @@ deletions check existing forwards before releasing or reassigning an address.
 DHCP reservations do not create DNS records. Forwarding can expose a service
 to incoming traffic. The preview checks static rules only. It does not
 inspect active UPnP mappings, verify upstream passthrough or test external
-reachability. Live forwarding reads covered empty and single-rule tables.
+reachability. Live forwarding reads covered empty, one-rule and two-rule tables.
 
 ### Custom forwarding services
 
@@ -137,11 +137,12 @@ cannot atomically compare and update the table.
 1. Read `before = router.firewall.list_port_forwards()`. Use a forwarding-only
    `NetworkRequest`. Review it with `plan_network` and check for conflicting
    UPnP mappings and upstream rules separately.
-2. Creation requires an empty table. Use TCP, UDP or TCP/UDP with one
+2. Supply the entire current table, including unrelated rows. Use TCP, UDP or TCP/UDP with one
    identical internal and external port or contiguous range. Use a service name of 1–30 ASCII letters, digits,
    underscores or hyphens. The destination must be a usable LAN address.
-3. For a rename or deletion, supply the entire sole summary as
-   `expected_forward`. A rename can change only the service label. The
+3. For an edit or deletion, supply the exact original row as
+   `expected_forward`. Pass `remap=True` to `apply_forward` to change a destination
+   or port range. Without that flag an edit can change only the service label. The
    SDK checks `expected_protocol` (default `"TCP"`) in the editor and verifies the original
    destination and ports. Before deletion it also refreshes the list and
    checks the selector again.
@@ -167,8 +168,13 @@ The test checked a candidate destination against attached devices,
 reservations, UPnP mappings, the local neighbor cache and the editor.
 These checks cannot exclude an offline host. They are specific to the
 hardware test. The SDK does not establish that an address is unused.
-Blocking forwarding writes have offline coverage only. CLI, REST and MCP
-expose previews and reads only.
+A blocking SDK test created two distinct high TCP mappings. It changed the
+second mapping's port and LAN destination and verified the entire table.
+The first mapping remained intact. Removing both mappings restored the
+original empty table and DHCP settings. Each save changes one rule.
+The editor must agree with the service index and protocol. Overlapping
+external ports and ambiguous service labels stop the operation.
+The CLI, REST and automatic MCP tools expose previews and reads only.
 
 ### Forwarding presets and table comparisons
 
@@ -298,8 +304,13 @@ and submission.
   name together. The client derives the selection from the fresh LAN display.
   Duplicate names are allowed.
 - For a rename, use the edit request below with the original IP and MAC.
-  The same pool and label constraints as creation apply. The SDK rejects
-  changes to either address, unchanged names, NAT writes and unknown forms.
+  The same pool and label constraints as creation apply. To change the IP,
+  MAC or both, pass `reassign=True` to `apply_reservation` along with
+  `expected=before` and `confirm=True`. The SDK checks static forwards at both
+  addresses and rejects stale, conflicting or unchanged proposals. A live
+  two-row test reassigned the second IP and MAC, verified the first row,
+  then removed both temporary rows and confirmed the original snapshot.
+  Reassignment does not force a client to give up its current lease.
   A mismatched editor stops the operation before the save request.
 - Readback accepts reordered rows only when every other assignment is preserved.
 - The method is limited to the reviewed router at `10.0.0.1`. Keep HTTP
@@ -645,3 +656,49 @@ The shared Wi-Fi planner accepts only a rotation intent. It never compares keys.
 The Python-only save method above handles the proposed key separately. The [manual, pages 80–82](https://www.downloads.netgear.com/files/GDC/R6900v2/R6900v2_UM_EN.pdf#page=80)
 describes the personal Wi-Fi passphrase settings. Keep the administrator
 credential in the local environment separate from Wi-Fi credentials.
+
+## LAN and Wi-Fi changes
+
+Use an authenticated Python client on a verified wired connection. Await
+the same calls on the async client. The examples below prepare proposals
+without submitting them. All four methods require `confirm=True` and
+`wired=True` to save. The wired flag is an operator declaration. These
+methods submit once and compare a fresh read with the expected result.
+If a read fails or differs, inspect the router before considering a retry.
+
+| Read the baseline | Prepare the change | Submit through the client |
+|---|---|---|
+| `router.dhcp.snapshot()` | `PoolChange(start=first, end=last)` | `apply_pool` |
+| `router.settings.get_access_control()` | `AccessChange(device=row, status="blocked")` | `apply_access` |
+| `router.get_primary_snapshot()` | `SsidChange(band="5", ssid=name)` | `apply_primary` |
+| `router.get_guest_snapshot()` | `GuestChange(band="5", enabled=True, password=key, allow_local_access=False)` | `apply_guest` |
+
+Pass the change as the first argument and the original baseline as
+`expected`. Use `IPv4Address` for pool addresses and `SecretStr` for Wi-Fi
+names and keys. Reuse the original wireless snapshots in the same process.
+Their private comparison values are excluded from JSON.
+
+- Pool changes require enabled DHCP on a /24. The inclusive range must
+  exclude the router and retain every reservation. Review active leases
+  and static assignments separately. The method preserves the LAN IP,
+  subnet and DHCP enablement.
+- Access changes require an already enabled policy. Select an exact
+  connected row from the baseline. Use `"allowed"` to reverse a block
+  while the device remains in that table. The SDK rejects the managing
+  device. Offline lists and the new-device default are read-only. A
+  disconnect or row reorder can make readback inconclusive.
+- A primary rename changes one band on the supported WPA2 profile.
+  Use 1 to 32 printable ASCII characters without surrounding spaces.
+  Channel and key changes remain separate operations.
+- Guest changes support the enabled switch, broadcast, local access,
+  name and WPA2-Personal key on one band. Omitted values are retained.
+  Supplying a key selects WPA2. Enabling an open network is rejected.
+  Confirm local access explicitly if a disabled profile previously
+  permitted it. WEP, enterprise and mixed modes are unsupported.
+
+Hardware checks read the LAN, access and wireless forms, and constructed
+pool and both bands' Wi-Fi payloads locally. No such saves were made.
+The observed access policy was disabled. Guest profiles were disabled
+and open. The protected guest profile, its security transition and all
+four save paths above have synthetic coverage only. Check association
+and guest isolation independently after any future live save.

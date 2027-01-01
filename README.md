@@ -9,7 +9,8 @@ See [Python, CLI, REST and MCP](docs/interfaces.md) for the shared read-only man
 Python also supports [explicit single-reservation DHCP changes](docs/network-controls.md#explicit-dhcp-changes).
 On hardware, the blocking SDK added two temporary reservations, deleted the
 second while preserving the first, then restored the original empty table.
-A separate hardware test verified a name change with the IP and MAC preserved.
+Separate hardware tests verified a rename and an IP/MAC reassignment with
+a second row preserved. Both tests verified cleanup.
 Async DHCP writes have offline coverage only. REST, CLI reads and default MCP tools cannot apply router changes.
 
 Use `uv run netgear forward-presets --json` for built-in NAT templates and
@@ -19,11 +20,16 @@ to preview multiple port pairs for a single host without submitting a rule.
 See [forwarding previews and comparisons](docs/network-controls.md#forwarding-presets-and-table-comparisons).
 
 The experimental Python [forwarding method](docs/network-controls.md#explicit-forwarding-changes)
-supports one TCP, UDP or combined TCP/UDP rule with matching internal
+changes one TCP, UDP or combined TCP/UDP rule at a time with matching internal
 and external ranges. Hardware checks covered a single TCP port with rename
 and separate UDP and combined TCP/UDP single-port rules. Each test
 verified cleanup. A separate hardware check verified creation and removal
-of one contiguous two-port TCP range.
+of one contiguous two-port TCP range. A two-rule test changed the second
+rule's port and destination, preserved the first rule and verified cleanup.
+
+The [LAN and Wi-Fi methods](docs/network-controls.md#lan-and-wi-fi-changes)
+cover pool boundaries, connected-device access, primary SSIDs and guest
+profiles. These experimental writes have synthetic coverage only.
 
 Both clients expose [maintenance methods](docs/sdk-operations.md#maintenance)
 for reboot, native restore and existing DDNS accounts. One live reboot

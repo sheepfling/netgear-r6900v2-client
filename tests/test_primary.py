@@ -12,7 +12,7 @@ import respx
 from pydantic import SecretStr
 from respx.models import Call
 
-from netgear import AsyncNetgearClient, NetgearClient, RouterError, WifiRequest
+from netgear import AsyncNetgearClient, NetgearClient, RouterError, SsidChange, WifiRequest
 from netgear.primary import primary_form
 
 _HOST = "10.0.0.1"
@@ -176,3 +176,15 @@ def test_uncertain_save_never_replayed(after: tuple[bytes, ...]) -> None:
                 WifiRequest(rotate_password="5"), expected=_BEFORE, new_password=_PASSWORD, confirm=True, wired=True
             )
         assert post.call_count == 1
+
+
+@pytest.mark.parametrize(("band", "name", "old"), [("2.4", "ssid", b"ExampleLow"), ("5", "ssid_an", b"ExampleHigh")])
+def test_ssid_change(band: str, name: str, old: bytes) -> None:
+    request = SsidChange.model_validate({"band": band, "ssid": "Guest & Garden"})
+    assert "Garden" not in request.model_dump_json() + repr(request)
+    with respx.mock as mock, closing(NetgearClient(_HOST, "admin", "test")) as router:
+        _reads(mock, _DOCS, _replace(old, b"Guest &amp; Garden"))
+        post = mock.post(_POST).respond(200)
+        result = router.apply_primary(request, expected=_BEFORE, confirm=True, wired=True)
+        assert result.revision != _BEFORE.revision
+        assert parse_qs(cast(Call, post.calls[0]).request.content.decode())[name] == ["Guest & Garden"]

@@ -12,7 +12,15 @@ import pytest
 import respx
 from respx.models import Call
 
-from netgear import AsyncNetgearClient, DhcpReservation, DhcpSnapshot, NetgearClient, NetworkRequest, RouterError
+from netgear import (
+    AsyncNetgearClient,
+    DhcpReservation,
+    DhcpSnapshot,
+    NetgearClient,
+    NetworkRequest,
+    PoolChange,
+    RouterError,
+)
 from netgear.dhcp import parse_settings
 
 _HOST = "10.0.0.1"
@@ -127,7 +135,7 @@ def test_refuse_unsupported_changes_before_io() -> None:
             client.apply_reservation(_CREATE, expected=_EMPTY)
         with pytest.raises(RouterError, match="conflicts with the baseline"):
             client.apply_reservation(_CREATE, expected=_ONE, confirm=True)
-        with pytest.raises(RouterError, match="name changes"):
+        with pytest.raises(RouterError, match="conflicts with the baseline"):
             client.apply_reservation(
                 NetworkRequest(operation="edit", expected_reservation=_ROW, reservation=_ROW),
                 expected=_ONE,
@@ -401,3 +409,76 @@ def test_rename_rejects_address_changes_before_io(replacement: DhcpReservation) 
         with pytest.raises(RouterError, match="name changes"):
             client.apply_reservation(request, expected=_ONE, confirm=True)
         assert not mock.calls
+
+
+@pytest.mark.parametrize(
+    "replacement",
+    [
+        DhcpReservation(ip=_LEFT.ip, mac=_ROW.mac, name=_ROW.name),
+        DhcpReservation(ip=_ROW.ip, mac=_LEFT.mac, name=_ROW.name),
+        _LEFT,
+    ],
+)
+def test_reassign(replacement: DhcpReservation) -> None:
+    before = _snapshot(_RIGHT, _ROW)
+    after = _snapshot(_RIGHT, replacement)
+    request = NetworkRequest(operation="edit", expected_reservation=_ROW, reservation=replacement)
+    with respx.mock as mock, closing(NetgearClient(_HOST, "admin", "test")) as client:
+        mock.get(_FORWARD).respond(200, text=_NAT)
+        mock.get(_LAN).mock(side_effect=[httpx.Response(200, text=_display(s)) for s in (before, after)])
+        editor = _EDIT_FORM.replace("h_ruleSelect value=0", "h_ruleSelect value=1")
+        posts = mock.post(_POST).mock(side_effect=[httpx.Response(200, text=editor), httpx.Response(200)])
+        assert client.apply_reservation(request, expected=before, confirm=True, reassign=True) == after
+        save = parse_qs(cast(Call, posts.calls[1]).request.content.decode())
+        assert save["h_ruleSelect"] == ["1"]
+        assert save["rsv_mac"][0].lower() == replacement.mac.lower()
+        assert save["c4_rsv_ip"] == [str(replacement.ip)]
+        assert save["rsv_ip4"] == [str(replacement.ip.packed[-1])]
+
+
+def test_pool_change_preserves_reservations() -> None:
+    change = PoolChange(start=IPv4Address("192.0.2.5"), end=IPv4Address("192.0.2.199"))
+    before = (
+        _display(_ONE)
+        .replace('name="Apply"', 'name="Apply" value="Apply"')
+        .replace(
+            "</form>",
+            """
+    <input type=hidden name=todo value=save><input type=text name=sysPoolStartingAddr4>
+    <input type=text name=sysPoolFinishAddr4></form>""",
+        )
+    )
+    after = before.replace('value="192.0.2.2"', 'value="192.0.2.5"').replace(
+        'value="192.0.2.200"', 'value="192.0.2.199"'
+    )
+    with respx.mock as mock, closing(NetgearClient(_HOST, "admin", "test")) as client:
+        mock.get(_LAN).mock(side_effect=[httpx.Response(200, text=s) for s in (before, after)])
+        post = mock.post(_POST).respond(200)
+        with pytest.raises(RouterError, match="wired"):
+            client.apply_pool(change, expected=_ONE, confirm=True)
+        assert client.apply_pool(change, expected=_ONE, confirm=True, wired=True) == change.target(_ONE)
+        assert post.call_count == 1
+        fields = parse_qs(cast(Call, post.calls[0]).request.content.decode())
+        assert fields["todo"] == ["save"] and fields["sysPoolStartingAddr4"] == ["5"]
+        assert fields["c4_sysPoolFinishAddr"] == ["192.0.2.199"] and "ruleSelect" not in fields
+
+
+@pytest.mark.parametrize("start", [1, 11])
+def test_pool_rejects_router_or_lost_reservation(start: int) -> None:
+    with pytest.raises(RouterError):
+        PoolChange(start=IPv4Address(f"192.0.2.{start}"), end=IPv4Address("192.0.2.100")).target(_ONE)
+
+
+@pytest.mark.parametrize("ip", [_ROW.ip, _LEFT.ip])
+def test_reassignment_refuses_forwarding_at_either_address(ip: IPv4Address) -> None:
+    request = NetworkRequest(operation="edit", expected_reservation=_ROW, reservation=_LEFT)
+    listed = _NAT.replace("^0", f"*Other;{ip}^1").replace(
+        "</table>",
+        f"""
+    <tr><td></td><td>1</td><td>Other</td><td>443</td><td>443</td><td>{ip}</td></tr></table>""",
+    )
+    with respx.mock as mock, closing(NetgearClient(_HOST, "admin", "test")) as client:
+        mock.get(_FORWARD).respond(200, text=listed)
+        with pytest.raises(RouterError, match="static forward"):
+            client.apply_reservation(request, expected=_ONE, confirm=True, reassign=True)
+        assert len(mock.calls) == 1

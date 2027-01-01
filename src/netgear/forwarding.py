@@ -58,52 +58,64 @@ def _page(document: bytes, source: str, router: IPv4Address) -> tuple[Display, S
     return page, SecretStr("/" + action.lstrip("/"))
 
 
-def validate_forward(request: NetworkRequest, expected: tuple[PortForward, ...]) -> None:
-    """Restrict the write path to the observed single-rule and single-range workflow."""
+def validate_forward(request: NetworkRequest, expected: tuple[PortForward, ...], remap: bool) -> None:
+    """Require exact prior rows and separate consent for changing traffic destinations."""
     if request.reservation or request.expected_reservation:
         raise RouterError("Supply a forwarding-only request.")
-    old = request.expected_forward
-    if expected != ((old,) if old else ()):
-        raise RouterError("Creation needs an empty table. Rename or deletion requires the sole expected rule.")
-    new = request.forward
+    old, new = request.expected_forward, request.forward
+    if old and expected.count(old) != 1:
+        raise RouterError("Select a unique matching rule from the expected table.")
+    if len({row.service.casefold() for row in expected}) != len(expected):
+        raise RouterError("Ambiguous forwarding table.")
     if new and (new.protocol not in PROTOCOLS or not re.fullmatch(r"[A-Za-z0-9_-]{1,30}", new.service)):
         raise RouterError("Use a supported protocol and a simple ASCII service label.")
-    if (
-        old
-        and new
-        and (
-            new.server_ip != old.server_ip
-            or new.service == old.service
-            or new.summary().external_ports != old.external_ports
-            or new.summary().internal_ports != old.internal_ports
-        )
-    ):
-        raise RouterError("Only a service rename is supported.")
-    rule = new.summary() if new else old
-    if not rule or len(rule.external_ports) != 1 or rule.external_ports != rule.internal_ports:
-        raise RouterError("Use one identical internal and external port range.")
+    for rule in (old, new.summary() if new else None):
+        if rule and (len(rule.external_ports) != 1 or rule.internal_ports != rule.external_ports):
+            raise RouterError("Use one identical internal and external port range.")
+    if old and new:
+        if old == new.summary():
+            raise RouterError("No visible forwarding change.")
+        if remap is not True and (old.server_ip != new.server_ip or old.external_ports != (new.external,)):
+            raise RouterError("Only a service rename is allowed without remap=True.")
 
 
-def forward_selection(document: bytes, old: PortForward, router: IPv4Address, *, delete: bool = False) -> ForwardForm:
-    """Bind the one-based selector to the sole exact row before editing or deleting it."""
-    if parse_forwards(document) != [old]:
+def _entries(rows: tuple[PortForward, ...]) -> str:
+    """Reconstruct the firmware index in display order for cross-checking."""
+    if any(any(c in row.service for c in "*;^") for row in rows):
+        raise ValueError
+    return "".join(f"*{row.service};{row.server_ip}" for row in rows) + f"^{len(rows)}"
+
+
+def forward_selection(
+    document: bytes, old: PortForward, router: IPv4Address, before: tuple[PortForward, ...], *, delete: bool = False
+) -> ForwardForm:
+    """Check the complete row order, hidden index and every one-based selector."""
+    if tuple(parse_forwards(document)) != before or before.count(old) != 1:
         raise ValueError
     page, action = _page(document, _LIST, router)
-    (radio,) = page.root.findall(".//input[@name='RouteSelect']")
+    (table,) = page.root.findall(".//table[@id='PortForwarding']")
+    rows = list(table.iter("tr"))[1:]
     if (
-        radio.get("type", "").lower() != "radio"
-        or radio.get("value") != "1"
-        or radio.get("disabled") is not None
-        or not any(t.get("id") == "PortForwarding" for t in radio.iterancestors("table"))
-        or page.field("entryData") != f"*{old.service};{old.server_ip}^1"
+        len(rows) != len(before)
+        or len(page.root.findall(".//input[@name='RouteSelect']")) != len(rows)
+        or page.field("entryData") != _entries(before)
     ):
         raise ValueError
+    for index, tr in enumerate(rows, 1):
+        (radio,) = tr.findall("./td[1]//input[@name='RouteSelect']")
+        if (
+            radio.get("type", "").lower() != "radio"
+            or radio.get("value") != str(index)
+            or radio.get("disabled") is not None
+        ):
+            raise ValueError
+    selection = str(before.index(old) + 1)
     fields: dict[str, str] = {
         "serv_type": "pf",
         "svs_gm": page.options("svs_gm")[0][0],
-        "RouteSelect": "1",
-        "ruleSelect": "1",
-        "h_ruleSelect": "1",
+        "RouteSelect": selection,
+        "ruleSelect": selection,
+        "h_ruleSelect": selection,
         "edit": "",
         "todo": "delete" if delete else "edit",
         "lanIP": str(router),
@@ -122,16 +134,20 @@ def forward_selection(document: bytes, old: PortForward, router: IPv4Address, *,
 
 
 def validate_forward_editor(
-    document: bytes, old: PortForward | None, router: IPv4Address, protocol: ForwardProtocol
+    document: bytes,
+    old: PortForward | None,
+    router: IPv4Address,
+    protocol: ForwardProtocol,
+    before: tuple[PortForward, ...],
 ) -> tuple[Display, SecretStr]:
-    """Check the selected service, protocol code, destination and ranges before rename or removal."""
+    """Check the selected service, protocol code, destination and ranges before editing or removal."""
     page, action = _page(document, _EDITOR, router)
     if page.options("srvtype") != [("BOTH", "TCP/UDP"), ("TCP", "TCP"), ("UDP", "UDP")]:
         raise ValueError
     span = f"{old.external_ports[0].start}-{old.external_ports[0].end}" if old else ""
-    selection = "1" if old else "0"
+    selection = str(before.index(old) + 1) if old else "0"
     if (
-        page.field("entryData") != (f"*{old.service};{old.server_ip}^1" if old else "^0")
+        page.field("entryData") != _entries(before)
         or page.field("same_range", "checkbox") != "use_same_port"
         or page.field("edit") != "0"
         or page.field("h_ruleSelect") != selection
@@ -145,15 +161,17 @@ def validate_forward_editor(
     return page, action
 
 
-def forward_save(document: bytes, request: NetworkRequest, router: IPv4Address) -> ForwardForm:
-    """Encode the custom editor fields without changing destination or ports on a rename."""
+def forward_save(
+    document: bytes, request: NetworkRequest, router: IPv4Address, before: tuple[PortForward, ...]
+) -> ForwardForm:
+    """Encode the replacement while retaining the verified original selector."""
     old = request.expected_forward
     row = request.forward
     if not row:
         raise ValueError
-    page, action = validate_forward_editor(document, old, router, row.protocol)
+    page, action = validate_forward_editor(document, old, router, row.protocol, before)
     span = f"{row.external.start}-{row.external.end}"
-    selection = "1" if old else "0"
+    selection = str(before.index(old) + 1) if old else "0"
     fields: dict[str, str] = {
         "portname": row.service,
         "srvtype": "BOTH" if row.protocol == "TCP/UDP" else row.protocol,
@@ -166,8 +184,8 @@ def forward_save(document: bytes, request: NetworkRequest, router: IPv4Address) 
         "h_pfw_ex_range": span,
         "h_pfw_in_range": span,
         "h_ruleSelect": selection,
-        "ruleSelect": "1" if old else "",
-        "edit": selection,
+        "ruleSelect": selection if old else "",
+        "edit": "1" if old else "0",
         "lanIP": str(router),
         "h_srvtype": page.field("h_srvtype"),
         "c4_server_ip": page.field("c4_server_ip"),
@@ -204,6 +222,7 @@ async def apply_forward(
     expected: Sequence[PortForward],
     confirm: bool,
     expected_protocol: ForwardProtocol,
+    remap: bool,
 ) -> list[PortForward]:
     """Submit a single explicit operation and compare the complete visible forwarding table."""
     if confirm is not True or host != "10.0.0.1":
@@ -213,7 +232,7 @@ async def apply_forward(
     ):
         raise RouterError("Expected protocol must match the existing rule.")
     before = tuple(expected)
-    validate_forward(request, before)
+    validate_forward(request, before, remap)
     router = IPv4Address(host)
     lan = await Dhcp(host, username, password, verify).snapshot()
     if lan.settings.router_address != router or plan_network(lan, before, request).forward != request.operation:
@@ -235,12 +254,12 @@ async def apply_forward(
             if request.operation == "create":
                 editor = await read_forward_page(http, FORWARD_EDITOR)
                 headers["Referer"] = origin + FORWARD_EDITOR
-                form = forward_save(editor, request, router)
+                form = forward_save(editor, request, router, before)
             else:
                 old = request.expected_forward
                 if old is None:
                     raise ValueError
-                selection = forward_selection(document, old, router)
+                selection = forward_selection(document, old, router, before)
                 response = await http.post(
                     selection.action.get_secret_value(), headers=headers, content=selection.body.get_secret_value()
                 )
@@ -248,12 +267,12 @@ async def apply_forward(
                     raise ValueError
                 if request.operation == "edit":
                     headers["Referer"] = origin + selection.action.get_secret_value()
-                    form = forward_save(response.content, request, router)
+                    form = forward_save(response.content, request, router, before)
                 else:
                     # The list omits protocol. Check the editor, then reacquire a fresh selector and session.
-                    validate_forward_editor(response.content, old, router, expected_protocol)
+                    validate_forward_editor(response.content, old, router, expected_protocol, before)
                     refreshed = await read_forward_page(http, FORWARD_LIST)
-                    form = forward_selection(refreshed, old, router, delete=True)
+                    form = forward_selection(refreshed, old, router, before, delete=True)
         except (ValueError, IndexError, etree.LxmlError, httpx.HTTPError):
             raise RouterError("Unrecognized forwarding form. No rule change submitted.") from None
         # A response can be lost after commit. Never resend a mutation.

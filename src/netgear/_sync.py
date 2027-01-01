@@ -72,9 +72,11 @@ from .forwarding import (
     validate_forward,
     validate_forward_editor,
 )
+from .guest import GUEST_HIGH, GUEST_LOW, GUEST_PAGE, GuestChange, GuestForm, GuestSnapshot, guest_body, guest_form
 from .home import DocumentPath, HomeMenu, parse_home
 from .internet import InternetSettings, parse_internet, require_ethernet
 from .inventory import Device, DeviceInventory, DeviceLink, parse_device_inventory, parse_inventory
+from .lan_changes import ACCESS_PATH, AccessChange, access_form
 from .lease import WanLease, parse_wan_lease
 from .maintenance import (
     DDNS_PAGE,
@@ -137,6 +139,7 @@ from .primary import (
     PRIMARY_PAGE,
     PrimaryForm,
     PrimarySnapshot,
+    SsidChange,
     encode_primary,
     primary_change,
     primary_form,
@@ -144,7 +147,7 @@ from .primary import (
 )
 from .qos import QosSettings, parse_qos
 from .radio import RADIO_PAGE, encode_radio, radio_target
-from .reservations import LAN_PATH, encode_lan_action, encode_reservation, validate_rename
+from .reservations import LAN_PATH, PoolChange, encode_lan_action, encode_reservation
 from .routing import StaticRoute, parse_routes
 from .services import Status
 from .settings import FirewallStatus, IPv6Status, VpnStatus, WpsStatus, parse_firewall, parse_ipv6, parse_vpn, parse_wps
@@ -777,6 +780,7 @@ def apply_forward(
     expected: Sequence[PortForward],
     confirm: bool,
     expected_protocol: ForwardProtocol,
+    remap: bool,
 ) -> list[PortForward]:
     """Submit a single explicit operation and compare the complete visible forwarding table."""
     if confirm is not True or host != "10.0.0.1":
@@ -786,7 +790,7 @@ def apply_forward(
     ):
         raise RouterError("Expected protocol must match the existing rule.")
     before = tuple(expected)
-    validate_forward(request, before)
+    validate_forward(request, before, remap)
     router = IPv4Address(host)
     lan = Dhcp(host, username, password, verify).snapshot()
     if lan.settings.router_address != router or plan_network(lan, before, request).forward != request.operation:
@@ -808,12 +812,12 @@ def apply_forward(
             if request.operation == "create":
                 editor = read_forward_page(http, FORWARD_EDITOR)
                 headers["Referer"] = origin + FORWARD_EDITOR
-                form = forward_save(editor, request, router)
+                form = forward_save(editor, request, router, before)
             else:
                 old = request.expected_forward
                 if old is None:
                     raise ValueError
-                selection = forward_selection(document, old, router)
+                selection = forward_selection(document, old, router, before)
                 response = http.post(
                     selection.action.get_secret_value(), headers=headers, content=selection.body.get_secret_value()
                 )
@@ -821,12 +825,12 @@ def apply_forward(
                     raise ValueError
                 if request.operation == "edit":
                     headers["Referer"] = origin + selection.action.get_secret_value()
-                    form = forward_save(response.content, request, router)
+                    form = forward_save(response.content, request, router, before)
                 else:
                     # The list omits protocol. Check the editor, then reacquire a fresh selector and session.
-                    validate_forward_editor(response.content, old, router, expected_protocol)
+                    validate_forward_editor(response.content, old, router, expected_protocol, before)
                     refreshed = read_forward_page(http, FORWARD_LIST)
-                    form = forward_selection(refreshed, old, router, delete=True)
+                    form = forward_selection(refreshed, old, router, before, delete=True)
         except (ValueError, IndexError, etree.LxmlError, httpx.HTTPError):
             raise RouterError("Unrecognized forwarding form. No rule change submitted.") from None
         # A response can be lost after commit. Never resend a mutation.
@@ -841,6 +845,114 @@ def apply_forward(
     return after
 
 
+def save_lan_change(
+    host: str,
+    username: str,
+    password: SecretStr,
+    verify: bool,
+    change: PoolChange | AccessChange,
+    expected: DhcpSnapshot | AccessControl,
+    confirm: bool,
+    wired: bool,
+) -> None:
+    """Revalidate a reviewed local form before one write. Callers check independent readback."""
+    if confirm is not True or wired is not True or host != "10.0.0.1":
+        raise RouterError("Require confirmation, wired access and the approved router.")
+    path = LAN_PATH if isinstance(change, PoolChange) else ACCESS_PATH
+    origin = f"https://{host}"
+    with httpx.Client(
+        base_url=origin,
+        auth=(username, password.get_secret_value()),
+        verify=verify,
+        trust_env=False,
+        follow_redirects=False,
+        timeout=40,
+    ) as http:
+        try:
+            result = http.get(path, auth=None)
+            if result.status_code == 401 and result.headers.get("www-authenticate", "").lower().startswith("basic "):
+                result = http.get(path)
+            if result.status_code != 200:
+                raise ValueError
+            document = result.content
+            if isinstance(change, PoolChange) and isinstance(expected, DhcpSnapshot):
+                if (
+                    DhcpSnapshot(settings=parse_settings(document), reservations=tuple(parse_reservations(document)))
+                    != expected
+                ):
+                    raise RouterError("DHCP state changed. Refresh before continuing.")
+                form = encode_lan_action(document, expected, change)
+            elif isinstance(change, AccessChange) and isinstance(expected, AccessControl):
+                form = access_form(document, change, expected)
+            else:
+                raise ValueError
+        except (ValueError, etree.LxmlError, httpx.HTTPError):
+            raise RouterError("Unexpected LAN form. Nothing submitted.") from None
+        headers = {"Origin": origin, "Referer": origin + path, "Content-Type": "application/x-www-form-urlencoded"}
+        with suppress(httpx.HTTPError):
+            http.post(form.action.get_secret_value(), content=form.body.get_secret_value(), headers=headers)
+
+
+def read_guest_form(http: httpx.Client) -> GuestForm:
+    """Read only the reviewed parent and two guest frames."""
+    docs: list[bytes] = []
+    try:
+        for path in (GUEST_PAGE, GUEST_LOW, GUEST_HIGH):
+            response = http.get(path, auth=None)
+            if response.status_code == 401 and response.headers.get("www-authenticate", "").lower().startswith(
+                "basic "
+            ):
+                response = http.get(path)
+            if response.status_code != 200:
+                raise ValueError
+            docs.append(response.content)
+        return guest_form(*docs)
+    except (httpx.HTTPError, ValueError, etree.LxmlError, KeyError):
+        raise RouterError("Unrecognized guest profile. Check the router before proceeding.") from None
+
+
+def guest_profile(
+    host: str,
+    username: str,
+    password: SecretStr,
+    verify: bool,
+    *,
+    change: GuestChange | None = None,
+    expected: GuestSnapshot | None = None,
+    confirm: bool = False,
+    wired: bool = False,
+) -> GuestSnapshot:
+    """Read the guest snapshot or submit a confirmed change and verify all fields."""
+    if host != "10.0.0.1" or (change is not None and (confirm is not True or wired is not True or expected is None)):
+        raise RouterError("Use the approved router. Changes require a snapshot, confirmation and wired access.")
+    origin = f"https://{host}"
+    with httpx.Client(
+        base_url=origin,
+        auth=(username, password.get_secret_value()),
+        verify=verify,
+        trust_env=False,
+        follow_redirects=False,
+        timeout=40,
+    ) as http:
+        form = read_guest_form(http)
+        if change is None:
+            return form.snapshot
+        if form.snapshot != expected:
+            raise RouterError("Guest preferences changed. Refresh before continuing.")
+        body = guest_body(form, change).get_secret_value()
+        headers = {
+            "Origin": origin,
+            "Referer": origin + GUEST_PAGE,
+            "Content-Type": "application/x-www-form-urlencoded",
+        }
+        with suppress(httpx.HTTPError):
+            http.post(form.action.get_secret_value(), content=body, headers=headers)
+    after = guest_profile(host, username, password, verify)
+    if after.revision != primary_revision(body):
+        raise RouterError("Guest readback differs. Inspect the router before retrying.")
+    return after
+
+
 def apply_reservation(
     host: str,
     username: str,
@@ -849,14 +961,17 @@ def apply_reservation(
     request: NetworkRequest,
     expected: DhcpSnapshot,
     confirm: bool,
+    reassign: bool,
 ) -> DhcpSnapshot:
     """Submit once after fresh checks. Always attempt independent readback after a write."""
     if confirm is not True or host != "10.0.0.1":
         raise RouterError("Explicit confirmation and the approved router are required.")
     if request.forward or request.expected_forward:
         raise RouterError("Only DHCP reservation changes are supported.")
-    if request.operation == "edit":
-        validate_rename(request)
+    old, new = request.expected_reservation, request.reservation
+    moving = old is not None and new is not None and (old.ip != new.ip or old.mac.casefold() != new.mac.casefold())
+    if moving and reassign is not True:
+        raise RouterError("Only name changes are allowed without reassign=True.")
     deleting = request.operation == "delete"
     settings = expected.settings
     if not settings.enabled:
@@ -873,7 +988,9 @@ def apply_reservation(
         not settings.pool_start <= row.ip <= settings.pool_end or not re.fullmatch(r"[A-Za-z0-9_-]{1,20}", row.name)
     ):
         raise RouterError("Use an in-pool address and a short ASCII device label.")
-    forwards = Firewall(host, username, password, verify).list_port_forwards() if deleting else []
+    forwards = Firewall(host, username, password, verify).list_port_forwards() if deleting or moving else []
+    if moving and new and any(rule.server_ip == new.ip for rule in forwards):
+        raise RouterError("A static forward targets the proposed assignment.")
     if plan_network(expected, forwards, request).reservation != request.operation:
         raise RouterError("Reservation request conflicts with the baseline or a static forward.")
     origin = f"https://{host}"
@@ -960,7 +1077,7 @@ def apply_primary(
     username: str,
     password: SecretStr,
     verify: bool,
-    request: WifiRequest,
+    request: WifiRequest | SsidChange,
     expected: PrimarySnapshot,
     key: SecretStr | None,
     confirm: bool,
@@ -1303,11 +1420,56 @@ class NetgearClient:
         self._soap.close()
 
     def apply_reservation(
-        self, request: NetworkRequest, *, expected: DhcpSnapshot, confirm: bool = False
+        self, request: NetworkRequest, *, expected: DhcpSnapshot, confirm: bool = False, reassign: bool = False
     ) -> DhcpSnapshot:
-        """Add, rename or delete one reservation and verify the entire DHCP snapshot."""
+        """Verify the full DHCP table. IP or MAC edits also require reassign=True."""
         return apply_reservation(
-            str(self.address), self._username, self._password, self._verify, request, expected, confirm
+            str(self.address), self._username, self._password, self._verify, request, expected, confirm, reassign
+        )
+
+    def apply_pool(
+        self, change: PoolChange, *, expected: DhcpSnapshot, confirm: bool = False, wired: bool = False
+    ) -> DhcpSnapshot:
+        """Set the DHCP pool and verify settings and all reservations."""
+        target = change.target(expected)
+        save_lan_change(
+            str(self.address), self._username, self._password, self._verify, change, expected, confirm, wired
+        )
+        after = self.dhcp.snapshot()
+        if after != target:
+            raise RouterError("Pool readback differs. Inspect the router before retrying.")
+        return after
+
+    def apply_access(
+        self, change: AccessChange, *, expected: AccessControl, confirm: bool = False, wired: bool = False
+    ) -> AccessControl:
+        """Allow or block a connected device while preserving the existing policy."""
+        target = change.target(expected)
+        save_lan_change(
+            str(self.address), self._username, self._password, self._verify, change, expected, confirm, wired
+        )
+        after = self.settings.get_access_control()
+        if after != target:
+            raise RouterError("Access readback differs. Inspect the router before retrying.")
+        return after
+
+    def get_guest_snapshot(self) -> GuestSnapshot:
+        """Read both guest profiles without exporting their names or keys."""
+        return guest_profile(str(self.address), self._username, self._password, self._verify)
+
+    def apply_guest(
+        self, change: GuestChange, *, expected: GuestSnapshot, confirm: bool = False, wired: bool = False
+    ) -> GuestSnapshot:
+        """Change one guest band and verify both profiles."""
+        return guest_profile(
+            str(self.address),
+            self._username,
+            self._password,
+            self._verify,
+            change=change,
+            expected=expected,
+            confirm=confirm,
+            wired=wired,
         )
 
     def apply_forward(
@@ -1316,9 +1478,10 @@ class NetgearClient:
         *,
         expected: Sequence[PortForward],
         expected_protocol: ForwardProtocol = "TCP",
+        remap: bool = False,
         confirm: bool = False,
     ) -> list[PortForward]:
-        """Create, rename or delete one static rule. Return the independently read summary list."""
+        """Change one static rule. Destination and port edits require remap=True."""
         return apply_forward(
             str(self.address),
             self._username,
@@ -1328,6 +1491,7 @@ class NetgearClient:
             expected,
             confirm,
             expected_protocol,
+            remap,
         )
 
     def apply_radio(
@@ -1358,14 +1522,14 @@ class NetgearClient:
 
     def apply_primary(
         self,
-        request: WifiRequest,
+        request: WifiRequest | SsidChange,
         *,
         expected: PrimarySnapshot,
         new_password: SecretStr | None = None,
         confirm: bool = False,
         wired: bool = False,
     ) -> PrimarySnapshot:
-        """Change a single channel or primary WPA2 key and verify the whole saved profile."""
+        """Change a single SSID, channel or primary WPA2 key and verify the whole saved profile."""
         return apply_primary(
             str(self.address),
             self._username,

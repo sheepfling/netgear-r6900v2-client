@@ -12,7 +12,7 @@ from pydantic import AwareDatetime, Field, NonNegativeInt, SecretStr, Validation
 
 from ._model import Record
 from ._responses import Attached, Identity
-from .administration import DdnsStatus
+from .administration import AccessControl, DdnsStatus
 from .assignments import DhcpLeaseReport
 from .backup import BackupReceipt, download_backup
 from .config import RouterConfig
@@ -20,16 +20,18 @@ from .dhcp import Dhcp, DhcpSnapshot
 from .dns import DnsRequest, DnsStatus, dns_status, submit_dns, validate_dns
 from .firewall import Firewall, PortForward
 from .forwarding import ForwardProtocol, apply_forward
+from .guest import GuestChange, GuestSnapshot, guest_profile
 from .inventory import Device, DeviceInventory, parse_device_inventory, parse_inventory
+from .lan_changes import AccessChange, save_lan_change
 from .maintenance import DdnsChange, MaintenanceSubmission, check_restore_form, read_archive, submit_maintenance
 from .management import Management
 from .monitoring import Monitoring
 from .network_plan import NetworkPlan, NetworkRequest, plan_network
 from .overview import ConfigurationSnapshot, DoubleNatAssessment, FirewallRules, NetworkTopology, WanHealth
 from .policies import AdvancedWireless
-from .primary import PrimarySnapshot, apply_primary, primary_snapshot
+from .primary import PrimarySnapshot, SsidChange, apply_primary, primary_snapshot
 from .radio import apply_radio
-from .reservations import apply_reservation
+from .reservations import PoolChange, apply_reservation
 from .routing import Routing
 from .settings import Settings
 from .soap import RouterError, Soap
@@ -199,11 +201,56 @@ class AsyncNetgearClient:
         await self._soap.close()
 
     async def apply_reservation(
-        self, request: NetworkRequest, *, expected: DhcpSnapshot, confirm: bool = False
+        self, request: NetworkRequest, *, expected: DhcpSnapshot, confirm: bool = False, reassign: bool = False
     ) -> DhcpSnapshot:
-        """Add, rename or delete one reservation and verify the entire DHCP snapshot."""
+        """Verify the full DHCP table. IP or MAC edits also require reassign=True."""
         return await apply_reservation(
-            str(self.address), self._username, self._password, self._verify, request, expected, confirm
+            str(self.address), self._username, self._password, self._verify, request, expected, confirm, reassign
+        )
+
+    async def apply_pool(
+        self, change: PoolChange, *, expected: DhcpSnapshot, confirm: bool = False, wired: bool = False
+    ) -> DhcpSnapshot:
+        """Set the DHCP pool and verify settings and all reservations."""
+        target = change.target(expected)
+        await save_lan_change(
+            str(self.address), self._username, self._password, self._verify, change, expected, confirm, wired
+        )
+        after = await self.dhcp.snapshot()
+        if after != target:
+            raise RouterError("Pool readback differs. Inspect the router before retrying.")
+        return after
+
+    async def apply_access(
+        self, change: AccessChange, *, expected: AccessControl, confirm: bool = False, wired: bool = False
+    ) -> AccessControl:
+        """Allow or block a connected device while preserving the existing policy."""
+        target = change.target(expected)
+        await save_lan_change(
+            str(self.address), self._username, self._password, self._verify, change, expected, confirm, wired
+        )
+        after = await self.settings.get_access_control()
+        if after != target:
+            raise RouterError("Access readback differs. Inspect the router before retrying.")
+        return after
+
+    async def get_guest_snapshot(self) -> GuestSnapshot:
+        """Read both guest profiles without exporting their names or keys."""
+        return await guest_profile(str(self.address), self._username, self._password, self._verify)
+
+    async def apply_guest(
+        self, change: GuestChange, *, expected: GuestSnapshot, confirm: bool = False, wired: bool = False
+    ) -> GuestSnapshot:
+        """Change one guest band and verify both profiles."""
+        return await guest_profile(
+            str(self.address),
+            self._username,
+            self._password,
+            self._verify,
+            change=change,
+            expected=expected,
+            confirm=confirm,
+            wired=wired,
         )
 
     async def apply_forward(
@@ -212,9 +259,10 @@ class AsyncNetgearClient:
         *,
         expected: Sequence[PortForward],
         expected_protocol: ForwardProtocol = "TCP",
+        remap: bool = False,
         confirm: bool = False,
     ) -> list[PortForward]:
-        """Create, rename or delete one static rule. Return the independently read summary list."""
+        """Change one static rule. Destination and port edits require remap=True."""
         return await apply_forward(
             str(self.address),
             self._username,
@@ -224,6 +272,7 @@ class AsyncNetgearClient:
             expected,
             confirm,
             expected_protocol,
+            remap,
         )
 
     async def apply_radio(
@@ -254,14 +303,14 @@ class AsyncNetgearClient:
 
     async def apply_primary(
         self,
-        request: WifiRequest,
+        request: WifiRequest | SsidChange,
         *,
         expected: PrimarySnapshot,
         new_password: SecretStr | None = None,
         confirm: bool = False,
         wired: bool = False,
     ) -> PrimarySnapshot:
-        """Change a single channel or primary WPA2 key and verify the whole saved profile."""
+        """Change a single SSID, channel or primary WPA2 key and verify the whole saved profile."""
         return await apply_primary(
             str(self.address),
             self._username,
