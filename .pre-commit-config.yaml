@@ -1,0 +1,9 @@
+repos:
+  - repo: local
+    hooks:
+      - id: python-quality
+        name: Ruff and strict Pyright
+        entry: uv run --locked python -m scripts.ci quality
+        language: system
+        pass_filenames: false
+        always_run: true

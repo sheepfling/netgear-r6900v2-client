@@ -1,0 +1,21 @@
+{
+  "model": "R6900v2",
+  "firmware": "V1.2.1.92_1.0.1",
+  "section": "Advanced Setup",
+  "items": [
+    "Advanced Wireless Settings",
+    "Router / AP / Bridge Mode",
+    "Port Forwarding / Port Triggering",
+    "Dynamic DNS",
+    "VPN Service",
+    "Static Routes",
+    "Web Services Management",
+    "USB Settings",
+    "UPnP",
+    "IPv6",
+    "Traffic Meter",
+    "LED Control Settings",
+    "VLAN / Bridge Settings"
+  ],
+  "viewed": ["Advanced Wireless Settings"]
+}

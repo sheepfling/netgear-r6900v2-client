@@ -1,0 +1,272 @@
+{
+  "model": "R6900v2",
+  "firmware": "V1.2.1.92_1.0.1",
+  "observed_utc": "2027-01-01",
+  "qos": {
+    "view": "Setup / QoS Setup",
+    "fields": ["QoS switch", "WMM per band", "Uplink input and unit", "Application and game priorities", "Configured device rules", "Device table priorities"],
+    "controls": ["QoS switch", "2.4 GHz WMM", "5 GHz WMM", "Uplink value", "Uplink unit", "Speed test", "Rule selection", "Application", "Application priority", "Policy name", "Device MAC", "Device name", "Device priority", "Edit", "Delete", "Delete all", "Apply", "Cancel"],
+    "reads": ["get_qos_settings"],
+    "limits": "Stored settings verified with QoS disabled. Configured device rule list empty. The separate device table is populated. No speed test, rule changes or enforcement checks. No device identifiers or policy names in the audit."
+  },
+  "meter": {
+    "view": "Advanced Setup / Traffic Meter",
+    "fields": ["Meter enabled", "Control mode", "Volume limit and rounding in MBytes", "Time limit in hours", "Warning threshold in MBytes or minutes", "LED and disconnect preferences", "Restart schedule", "Upload, download and combined MBytes for five periods"],
+    "controls": ["Enable meter", "Control type", "Volume direction", "Monthly volume limit", "Rounding", "Monthly time limit", "Hour", "Minute", "AM/PM", "Day", "Warning threshold", "Flash LED", "Disconnect", "Restart counter", "Refresh", "Traffic status", "Cancel", "Apply"],
+    "reads": ["get_traffic_meter"],
+    "limits": "Disabled, unlimited configuration verified live. Active volume and time settings tested with fixtures. No buttons pressed. Displayed values may be stale while disabled."
+  },
+  "internet": {
+    "view": "Setup / Internet Setup",
+    "fields": ["ISP login requirement", "Account name present", "Domain name present", "IPv4 assignment", "Static address, mask and gateway", "DNS selection", "Manual DNS servers", "MAC source"],
+    "controls": ["Login required", "Account name", "Domain name", "IPv4 assignment", "IP address", "Subnet mask", "Gateway", "DNS mode", "Primary DNS", "Secondary DNS", "MAC mode", "Custom MAC"],
+    "reads": ["get_internet_settings", "get_dns_status"],
+    "limits": "No-login Ethernet profile. DHCP, automatic DNS and default MAC verified live. Static, manual and alternate MAC choices tested with fixtures. No account, domain or MAC values exported. Offline browser validation matched automatic and one- or two-resolver payloads. No live save or Test."
+  },
+  "primary": {
+    "view": "Setup / Wireless Setup",
+    "fields": ["Broadcast per band", "Security mode per band", "Stored channel per band", "Advertised mode ceiling per band", "2.4 GHz 20/40 MHz coexistence"],
+    "controls": ["2.4 GHz channel", "5 GHz channel", "2.4 GHz mode", "5 GHz mode", "2.4 GHz broadcast", "5 GHz broadcast", "2.4 GHz security group", "5 GHz security group", "20/40 MHz coexistence"],
+    "reads": ["get_primary_wireless"],
+    "limits": "Live stored channels agreed with SOAP on both bands. Channel choices depend on region and mode. Advertised mode ceilings are not measured throughput. The US 600/1300 Mbps parent and band frames were read live. SDK payloads for one channel or WPA2 key per band matched offline browser simulations. No live writes. Security choices can be conditional. SSIDs, keys and authentication server fields omitted."
+  },
+  "guest": {
+    "view": "Setup / Guest Network",
+    "fields": ["Enabled per band", "Guest broadcast per band", "Combined guest and LAN access per band", "Security mode per band"],
+    "controls": ["2.4 GHz guest network", "5 GHz guest network", "2.4 GHz guest broadcast", "5 GHz guest broadcast", "2.4 GHz local access", "5 GHz local access", "2.4 GHz security group", "5 GHz security group"],
+    "reads": ["get_guest_wireless"],
+    "limits": "Stored guest preferences in both BASIC band frames. Guest networks disabled during validation. Isolation enforcement untested. No names or keys retained."
+  },
+  "operation_mode": {
+    "view": "Advanced Setup / Router / AP / Bridge Mode",
+    "fields": ["Configured role"],
+    "controls": ["Router mode", "Access point mode", "Bridge mode"],
+    "reads": ["get_operation_mode"],
+    "limits": "Verified router mode. Access point and bridge selections use synthetic tests. Device Mode is a separate menu label."
+  },
+  "web_management": {
+    "view": "Advanced Setup / Web Services Management",
+    "fields": ["Require HTTPS", "Remote management enabled", "Permitted source scope", "Configured port"],
+    "controls": ["Always use HTTPS", "Turn remote management on", "Only this computer", "IP address range", "Everyone", "Port number"],
+    "reads": ["get_web_management"],
+    "limits": "Verified with remote management off. Source addresses are omitted. No WAN reachability check was performed."
+  },
+  "ntp": {
+    "view": "Administration / NTP Settings",
+    "fields": [
+      "NTP source",
+      "Time zone label",
+      "Daylight saving adjustment"
+    ],
+    "controls": [
+      "NETGEAR server",
+      "Preferred server",
+      "Time zone",
+      "Daylight saving adjustment"
+    ],
+    "reads": [
+      "get_ntp_status"
+    ],
+    "limits": "Default source verified. The NTP hostname and synchronization state are excluded."
+  },
+  "ddns": {
+    "view": "Advanced Setup / Dynamic DNS",
+    "fields": [
+      "Enabled",
+      "Provider",
+      "Available providers"
+    ],
+    "controls": [
+      "Enable Dynamic DNS",
+      "Provider"
+    ],
+    "reads": [
+      "get_ddns_status"
+    ],
+    "limits": "Verified disabled with NETGEAR selected. NETGEAR, DynDNS and No-IP were listed. No registration attempted. No account data or update status is returned."
+  },
+  "email": {
+    "view": "Security / E-mail",
+    "fields": [
+      "Notification switch",
+      "SSL",
+      "Authentication switch",
+      "Immediate alert preference",
+      "Download notifications",
+      "Log schedule"
+    ],
+    "controls": [
+      "Email notifications",
+      "SSL",
+      "SMTP authentication",
+      "Download notifications",
+      "Immediate alerts",
+      "Log frequency",
+      "Day",
+      "Hour",
+      "AM",
+      "PM"
+    ],
+    "reads": [
+      "get_email_status"
+    ],
+    "limits": "Verified inactive preferences and log-full frequency. No messages were sent. Address and server fields are excluded."
+  },
+  "vlan": {
+    "view": "Advanced Setup / VLAN / Bridge Settings",
+    "fields": [
+      "Feature switch",
+      "Mode",
+      "Displayed VLAN IDs and priorities"
+    ],
+    "controls": [
+      "Enable VLAN or bridge",
+      "By bridge group",
+      "By VLAN tag group"
+    ],
+    "reads": [
+      "get_vlan_status"
+    ],
+    "limits": "Verified inactive settings with two displayed groups. Group membership and per-group activation remain unverified."
+  },
+  "led": {
+    "view": "Advanced Setup / LED Control Settings",
+    "fields": [
+      "LED mode"
+    ],
+    "controls": [
+      "Blink on activity",
+      "Disable blinking",
+      "Power only"
+    ],
+    "reads": [
+      "get_led_status"
+    ],
+    "limits": "Verified the activity preference. This setting does not report the current physical lights."
+  },
+  "access_control": {
+    "view": "Security / Access Control",
+    "fields": [
+      "Switch",
+      "New device policy",
+      "Connected records",
+      "Offline allowed records",
+      "Offline blocked records"
+    ],
+    "controls": [
+      "Access control enabled",
+      "Allow new",
+      "Block new",
+      "Select connected",
+      "Select offline allowed",
+      "Select offline blocked"
+    ],
+    "reads": [
+      "get_access_control"
+    ],
+    "limits": "Verified populated connected list and two empty offline lists. Populated offline lists use synthetic tests. Configured policy does not establish enforcement."
+  },
+  "sites": {
+    "view": "Security / Block Sites",
+    "fields": ["Blocking mode", "Keywords", "Trusted device exception"],
+    "controls": ["Cancel", "Apply", "Never", "Per Schedule", "Always", "Keyword entry", "Add keyword", "Keyword list", "Delete keyword", "Clear list", "Trusted device", "Trusted IP 1", "Trusted IP 2", "Trusted IP 3", "Trusted IP 4"],
+    "reads": ["get_site_blocking"],
+    "limits": "Verified Never, an empty keyword list and no trusted exception. Populated keywords and enabled exceptions are synthetic tests only."
+  },
+  "services": {
+    "view": "Security / Block Services",
+    "fields": ["Blocking mode", "Service type", "Port", "IP scope"],
+    "controls": ["Cancel", "Apply", "Never", "Per Schedule", "Always", "Add", "Edit", "Delete"],
+    "reads": ["get_service_blocking"],
+    "limits": "Verified Never and an empty table. Populated service rules are synthetic tests only."
+  },
+  "schedule": {
+    "view": "Security / Schedule",
+    "fields": ["Selected weekdays", "All day", "Start and end minutes", "Time zone label", "Daylight saving adjustment"],
+    "controls": ["Cancel", "Apply", "Every day", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "All day", "Start hour", "Start minute", "End hour", "End minute", "Time zone", "Daylight saving adjustment"],
+    "reads": ["get_blocking_schedule"],
+    "limits": "Verified every day and all day. Custom windows are synthetic tests only. Mode is read from each blocking display separately."
+  },
+  "radio": {
+    "view": "Advanced Setup / Advanced Wireless Settings",
+    "fields": ["Radio preferences", "Fragmentation", "CTS/RTS", "Preamble", "Power percentage", "Schedule switch", "Radio-off periods", "Implicit beamforming", "MU-MIMO", "Airtime fairness"],
+    "controls": ["2.4 GHz radio", "2.4 GHz fragmentation", "2.4 GHz CTS/RTS", "2.4 GHz preamble", "2.4 GHz power", "2.4 GHz scheduling", "2.4 GHz Add", "2.4 GHz Edit", "2.4 GHz Delete", "5 GHz radio", "5 GHz fragmentation", "5 GHz CTS/RTS", "5 GHz preamble", "5 GHz power", "5 GHz scheduling", "5 GHz Add", "5 GHz Edit", "5 GHz Delete", "Implicit beamforming", "MU-MIMO", "Airtime fairness"],
+    "reads": ["get_advanced_wireless"],
+    "limits": "Live verification found both radio switches enabled in SOAP and Advanced Wireless. Both schedules were disabled and the period tables empty. No switches were changed. Offline browser comparisons matched both SDK disable payloads. Save defaults a blank 5 GHz preamble to long and requires separate consent in Python. No live write verification. Populated periods are synthetic tests only."
+  },
+  "firewall": {
+    "view": "Setup / WAN Setup",
+    "fields": ["Scan and DoS protection", "DMZ enabled", "WAN ping response", "NAT filtering", "SIP ALG", "IGMP proxy", "IPSec passthrough", "PPTP passthrough", "L2TP passthrough"],
+    "controls": ["Disable Port Scan and DoS Protection", "Default DMZ Server", "Respond to Ping on Internet Port", "Secured NAT", "Open NAT", "Disable SIP ALG", "Disable IGMP Proxying", "Enable IPSec", "Disable IPSec", "Enable PPTP", "Disable PPTP", "Enable L2TP", "Disable L2TP"],
+    "reads": ["get_firewall_status"],
+    "limits": "Selected WAN settings only. No DMZ address, filtering rules or connectivity tests."
+  },
+  "wps": {
+    "view": "Advanced Setup / Advanced Wireless Settings",
+    "fields": ["Router PIN setting", "Automatic lockout", "Failed attempt limit", "Keep settings per band"],
+    "controls": ["Enable Router PIN", "Automatic lockout", "Failure limit", "Keep existing settings 2.4 GHz", "Keep existing settings 5 GHz"],
+    "reads": ["get_wps_status"],
+    "limits": "Five controls within the prior wireless review. PIN value, pairing activity and temporary lockout state are excluded."
+  },
+  "ipv6": {
+    "view": "Advanced Setup / IPv6",
+    "fields": ["Selected mode", "Available modes"],
+    "controls": ["Internet connection type"],
+    "reads": ["get_ipv6_status"],
+    "limits": "Verified the disabled selection and nine options. Mode-specific configuration and connectivity are unverified."
+  },
+  "vpn": {
+    "view": "Advanced Setup / VPN Service",
+    "fields": ["OpenVPN enabled", "TUN protocol and port", "TAP protocol and port", "Client access scope"],
+    "controls": ["Enable VPN Service", "TUN UDP", "TUN TCP", "TUN port", "TAP UDP", "TAP TCP", "TAP port", "Internet and home", "Home only", "Auto"],
+    "reads": ["get_vpn_status"],
+    "limits": "Verified the disabled configuration and stored preferences. No client profiles were downloaded and no tunnels were opened."
+  },
+  "lan": {
+    "view": "Setup / LAN Setup",
+    "fields": ["Router address", "Subnet mask", "DHCP enabled", "Pool start", "Pool end", "Reservation address", "Device name", "MAC address"],
+    "controls": ["Cancel", "Apply", "Device name", "Router address 1", "Router address 2", "Router address 3", "Router address 4", "Mask 1", "Mask 2", "Mask 3", "Mask 4", "RIP direction", "RIP version", "DHCP server", "Start 1", "Start 2", "Start 3", "Start 4", "End 1", "End 2", "End 3", "End 4", "Add", "Edit", "Delete"],
+    "reads": ["get_dhcp_settings", "list_dhcp_reservations"],
+    "limits": "Verified browser add and delete. The blocking SDK added two rows, deleted the second while preserving the first, then removed the first. Async reads verified each transition and restored DHCP state. A separate blocking SDK rename preserved the IP and MAC and cleanup restored the original table. Multi-row renames and larger tables remain unverified live. RIP controls were observed only."
+  },
+  "routes": {
+    "view": "Advanced Setup / Static Routes",
+    "fields": ["Active", "Name", "Destination", "Gateway"],
+    "controls": ["Add", "Edit", "Delete"],
+    "reads": ["list_static_routes"],
+    "limits": "Verified the empty table live. Populated rows use synthetic fixtures. Only the summary columns were inspected. Route editor fields remain unverified."
+  },
+  "ports": {
+    "view": "Advanced Setup / Port Forwarding / Port Triggering",
+    "fields": ["Service name", "Preset protocol", "Preset external range", "Preset internal range", "Custom service name", "Custom protocol", "Custom external range list", "Custom internal range list", "Custom server address", "External ports", "Internal ports", "Server IP address", "Triggering enabled", "Timeout in minutes", "Rule enabled", "Service type", "Inbound connection", "Service user"],
+    "controls": ["Forwarding mode on forwarding page", "Triggering mode on forwarding page", "Service dropdown", "Server IP 1", "Server IP 2", "Server IP 3", "Server IP 4", "Add", "Edit Service", "Delete Service", "Add Custom Service", "Custom name", "Custom protocol dropdown", "Custom external ports", "Use same range", "Custom internal ports", "Custom server IP 1", "Custom server IP 2", "Custom server IP 3", "Custom server IP 4", "Custom Cancel", "Custom Apply", "Arrange by Internal IP", "Cancel", "Apply", "Forwarding mode on triggering page", "Triggering mode on triggering page", "Disable Port Triggering", "Timeout", "Add trigger", "Edit trigger", "Delete trigger"],
+    "reads": ["list_forward_presets", "list_port_forwards", "get_port_triggering"],
+    "limits": "Verified ten built-in presets with protocol and port ranges, empty rule lists, global trigger setting and timeout live. Separate browser and async SDK runs verified one custom TCP rule, rename and deletion. Blocking reads verified each async change and an empty table after cleanup. Name limit 30, TCP/UDP, TCP or UDP, ports 1-65534, paired lists up to 256 characters per side. Blocking SDK writes, multiple static rules and populated trigger rules have offline coverage only."
+  },
+  "upnp": {
+    "view": "Advanced Setup / UPnP",
+    "fields": ["Enabled", "Advertisement interval in minutes", "TTL in hops", "Active", "Protocol", "Internal port", "External port", "IP address"],
+    "controls": ["Refresh", "Cancel", "Apply", "Turn UPnP On", "Advertisement Period", "Advertisement Time To Live"],
+    "reads": ["get_upnp_status"],
+    "limits": "Verified settings and empty mapping table live. Populated mappings are synthetic tests only."
+  },
+  "statistics": {
+    "view": "advanced.statistics",
+    "fields": ["System Up Time", "Port", "Status", "TxPkts", "RxPkts", "Collisions", "Tx B/s", "Rx B/s", "Up Time", "Poll Interval"],
+    "controls": ["Poll Interval", "Set Interval", "Stop"],
+    "reads": ["get_statistics"]
+  },
+  "connection": {
+    "view": "advanced.connection_status",
+    "fields": ["IP Address", "Subnet Mask", "Default Gateway", "DHCP Server", "DNS Server", "Lease Obtained", "Lease Expires"],
+    "controls": ["Release", "Renew", "Close Window"],
+    "reads": ["get_wan_lease"]
+  },
+  "logs": {
+    "view": "Administration / Logs",
+    "fields": ["Event family", "Router-local timestamp", "DHCP assignment address and MAC (DHCP evidence reads only)"],
+    "controls": ["Log text area", "Cancel", "Apply", "Refresh", "Clear Log", "Send Log", "Allowed sites", "Blocked sites and services", "Administration connections", "Router operations", "Security alerts", "Port forwarding and triggering", "Wireless access", "Wireless schedule", "ReadySHARE", "ReadySHARE Mobile Connect", "VPN Service"],
+    "reads": ["list_logs", "get_log_categories", "get_dhcp_history", "list_dhcp_leases"],
+    "limits": "Live assignment events were correlated with attached IP and MAC pairs. No active lease duration or expiry is inferred. Ordinary log exports omit addresses."
+  }
+}

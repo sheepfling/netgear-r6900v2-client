@@ -1,0 +1,25 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+dist/
+*.egg-info/
+research/*
+!research/README.md
+*.har
+.coverage
+.coverage.*
+htmlcov/
+build/
+.pyright/
+
+*.db
+*.db-*
+*.sqlite*
+
+# Router configuration backups contain secrets.
+*.cfg
+*.CFG

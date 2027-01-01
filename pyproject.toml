@@ -1,0 +1,81 @@
+[project]
+name = "nighthawk-sdk"
+version = "0.1.0"
+description = "Python SDK and local management interfaces for the NETGEAR R6900v2"
+readme = "README.md"
+classifiers = ["Programming Language :: Python :: 3", "Typing :: Typed"]
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.170.9",
+    "httpx>=0.28,<1",
+    "lxml>=5",
+    "mcp>=1.12,<2",
+    "playwright>=1.66.1",
+    "pydantic>=2.10,<3",
+    "python-dotenv>=1.2",
+    "typer>=0.16,<1",
+    "uvicorn>=0.58.0",
+]
+
+[project.optional-dependencies]
+postgres = ["psycopg[binary]>=3.2,<4"]
+database = ["sqlalchemy[asyncio]>=2.0.36,<2.1", "alembic>=1.14,<2", "aiosqlite>=0.20,<1", "pydantic-settings>=2.7,<3"]
+
+[project.scripts]
+netgear = "netgear.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/netgear"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/scripts", "/docs", "/README.md", "/pyproject.toml", "/uv.lock", "/nighthawk.py", "/.env.example"]
+
+[dependency-groups]
+dev = [
+    "sqlalchemy[asyncio]>=2.0.36,<2.1", "alembic>=1.14,<2", "aiosqlite>=0.20,<1", "pydantic-settings>=2.7,<3",
+    "lxml-stubs",
+    "pre-commit>=4",
+    "pyright>=1.1.414",
+    "pytest>=8.3",
+    "pytest-cov>=6",
+    "respx>=0.22",
+    "ruff>=0.12",
+]
+
+[tool.pyright]
+typeCheckingMode = "strict"
+include = ["src", "tests", "scripts", "nighthawk.py"]
+pythonVersion = "3.12"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["ANN", "B", "D", "E", "F", "FIX", "I", "PLC0415", "RUF", "SIM", "UP"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["netgear"]
+
+[tool.pytest.ini_options]
+addopts = ["-ra", "--strict-config", "--strict-markers"]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source = ["netgear"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 80

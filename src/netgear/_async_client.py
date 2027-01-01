@@ -1,0 +1,354 @@
+"""Single-use SDK sessions and device identity reads."""
+
+from collections.abc import Sequence
+from ipaddress import IPv4Address
+from pathlib import Path
+from types import TracebackType
+from typing import Self, overload
+
+from pydantic import Field, SecretStr, ValidationError
+
+from ._model import Record
+from ._responses import Attached, Identity
+from .administration import DdnsStatus
+from .assignments import DhcpLeaseReport
+from .backup import BackupReceipt, download_backup
+from .config import RouterConfig
+from .dhcp import Dhcp, DhcpSnapshot
+from .dns import DnsRequest, DnsStatus, dns_status, submit_dns, validate_dns
+from .firewall import Firewall, PortForward
+from .forwarding import ForwardProtocol, apply_forward
+from .inventory import Device, DeviceInventory, parse_device_inventory, parse_inventory
+from .maintenance import DdnsChange, MaintenanceSubmission, read_archive, submit_maintenance
+from .management import Management
+from .monitoring import Monitoring
+from .network_plan import NetworkPlan, NetworkRequest, plan_network
+from .overview import ConfigurationSnapshot, DoubleNatAssessment, FirewallRules, NetworkTopology, WanHealth
+from .policies import AdvancedWireless
+from .primary import PrimarySnapshot, apply_primary, primary_snapshot
+from .radio import apply_radio
+from .reservations import apply_reservation
+from .routing import Routing
+from .settings import Settings
+from .soap import RouterError, Soap
+from .wifi_plan import WifiRequest
+
+__all__ = ["AsyncNetgearClient", "Device", "Devices", "RouterInfo", "System"]
+
+
+class RouterInfo(Record):
+    """Validated model and firmware labels without serial numbers."""
+
+    model: str = Field(pattern=r"^[A-Za-z0-9._-]{1,48}$")
+    firmware: str = Field(pattern=r"^[A-Za-z0-9._-]{1,64}$")
+
+
+class System:
+    """Identity reads for an authenticated session."""
+
+    def __init__(self, soap: Soap) -> None:
+        """Bind the authenticated SOAP transport."""
+        self._soap = soap
+
+    async def get_info(self) -> RouterInfo:
+        """Read the router model and firmware version."""
+        fields = await self._soap.read(Identity)
+        try:
+            return RouterInfo(model=fields.model, firmware=fields.firmware)
+        except (KeyError, ValidationError):
+            raise RouterError("Invalid router identity response.") from None
+
+
+class Devices:
+    """Attached-device reads for an authenticated session."""
+
+    def __init__(self, soap: Soap) -> None:
+        """Bind the authenticated SOAP transport."""
+        self._soap = soap
+
+    async def inventory(self) -> DeviceInventory:
+        """Read identity and link metrics from a single counted device response."""
+        fields = await self._soap.read(Attached)
+        return parse_device_inventory(fields.payload)
+
+    async def list(self) -> list[Device]:
+        """Return device identities in router order, including untrusted names."""
+        fields = await self._soap.read(Attached)
+        return parse_inventory(fields.payload)
+
+
+class AsyncNetgearClient:
+    """Single-use async session with the router on the local LAN."""
+
+    @overload
+    def __init__(self, host: RouterConfig, *, verify: bool = True) -> None: ...
+
+    @overload
+    def __init__(self, host: str, username: str, password: str, *, verify: bool = True) -> None: ...
+
+    def __init__(
+        self, host: str | RouterConfig, username: str | None = None, password: str | None = None, *, verify: bool = True
+    ) -> None:
+        """Prepare a session from a validated configuration or explicit credentials."""
+        if isinstance(host, RouterConfig):
+            if username is not None or password is not None:
+                raise TypeError("Supply credentials only once.")
+            config = host
+        else:
+            if username is None or password is None:
+                raise TypeError("Both username and password are required.")
+            config = RouterConfig(address=IPv4Address(host), username=username, password=SecretStr(password))
+        address = config.address
+        username = config.username
+        self.address = address
+        self._verify = verify
+        self._started = False
+        self._soap = Soap(str(address), verify)
+        self._username = username
+        self._password = config.password
+        self.firewall = Firewall(str(address), username, self._password, verify)
+        self.settings = Settings(str(address), username, self._password, verify)
+        self.routing = Routing(str(address), username, self._password, verify)
+        self.dhcp = Dhcp(str(address), username, self._password, verify)
+        self.system = System(self._soap)
+        self.devices = Devices(self._soap)
+        self.monitoring = Monitoring(str(address), username, self._password, verify)
+        self.management = Management(self._soap)
+
+    async def __aenter__(self) -> Self:
+        """Authenticate and close the transport if login fails."""
+        if self._started:
+            raise RouterError("Router sessions are single-use.")
+        self._started = True
+        try:
+            await self._soap.login(self._username, self._password.get_secret_value())
+        except BaseException:
+            await self.aclose()
+            raise
+        return self
+
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
+        """Close the session on normal or exceptional exit."""
+        await self.aclose()
+
+    async def aclose(self) -> None:
+        """Release HTTP resources even if a SOAP session was never opened."""
+        self._started = True
+        await self._soap.close()
+
+    async def apply_reservation(
+        self, request: NetworkRequest, *, expected: DhcpSnapshot, confirm: bool = False
+    ) -> DhcpSnapshot:
+        """Add, rename or delete one reservation and verify the entire DHCP snapshot."""
+        return await apply_reservation(
+            str(self.address), self._username, self._password, self._verify, request, expected, confirm
+        )
+
+    async def apply_forward(
+        self,
+        request: NetworkRequest,
+        *,
+        expected: Sequence[PortForward],
+        expected_protocol: ForwardProtocol = "TCP",
+        confirm: bool = False,
+    ) -> list[PortForward]:
+        """Create, rename or delete one static rule. Return the independently read summary list."""
+        return await apply_forward(
+            str(self.address),
+            self._username,
+            self._password,
+            self._verify,
+            request,
+            expected,
+            confirm,
+            expected_protocol,
+        )
+
+    async def apply_radio(
+        self,
+        request: WifiRequest,
+        *,
+        expected: AdvancedWireless,
+        confirm: bool = False,
+        wired: bool = False,
+        accept_long_preamble: bool = False,
+    ) -> AdvancedWireless:
+        """Change one radio. Disabling requires wired access and preamble defaults need separate consent."""
+        return await apply_radio(
+            str(self.address),
+            self._username,
+            self._password,
+            self._verify,
+            request,
+            expected,
+            confirm,
+            wired,
+            accept_long_preamble,
+        )
+
+    async def get_primary_snapshot(self) -> PrimarySnapshot:
+        """Read the reviewed US dual-band form and capture a same-process change precondition."""
+        return await primary_snapshot(str(self.address), self._username, self._password, self._verify)
+
+    async def apply_primary(
+        self,
+        request: WifiRequest,
+        *,
+        expected: PrimarySnapshot,
+        new_password: SecretStr | None = None,
+        confirm: bool = False,
+        wired: bool = False,
+    ) -> PrimarySnapshot:
+        """Change a single channel or primary WPA2 key and verify the whole saved profile."""
+        return await apply_primary(
+            str(self.address),
+            self._username,
+            self._password,
+            self._verify,
+            request,
+            expected,
+            new_password,
+            confirm,
+            wired,
+        )
+
+    async def get_dns_status(self) -> DnsStatus:
+        """Compare saved and active resolvers, DDNS provider choices and upstream address scope."""
+        role = await self.settings.get_operation_mode()
+        internet = await self.settings.get_internet_settings()
+        ddns = await self.settings.get_ddns_status()
+        wan = await self.management.get_wan_status()
+        return dns_status(internet, wan, role, ddns)
+
+    async def apply_dns(self, request: DnsRequest, *, expected: DnsStatus, confirm: bool = False) -> DnsStatus:
+        """Change the DHCP WAN resolver preference once and verify saved and active DNS."""
+        if confirm is not True or str(self.address) != "10.0.0.1":
+            raise RouterError("Explicit confirmation and the approved router are required.")
+        validate_dns(request, expected)
+        before = await self.get_dns_status()
+        if before != expected:
+            raise RouterError("DNS or WAN state changed. Refresh before continuing.")
+        await submit_dns(str(self.address), self._username, self._password, self._verify, before.internet, request)
+        try:
+            after = await self.get_dns_status()
+        except RouterError:
+            raise RouterError("Unknown DNS outcome. Inspect the router before retrying.") from None
+        target = before.internet.model_copy(update={"dns_mode": request.mode, "manual_dns_servers": request.servers})
+        if (
+            after.internet != target
+            or after.ddns != before.ddns
+            or after.role != before.role
+            or after.comparison not in ("automatic", "matched")
+        ):
+            raise RouterError("Saved or active DNS readback differs. Inspect the router before retrying.")
+        return after
+
+    async def _check_maintenance(self, confirm: bool) -> None:
+        """Bind disruptive submissions to a confirmed, authenticated firmware identity."""
+        if confirm is not True or str(self.address) != "10.0.0.1":
+            raise RouterError("Explicit confirmation and the approved router are required.")
+        info = await self.system.get_info()
+        if info.model != "R6900v2" or info.firmware != "V1.2.1.92":
+            raise RouterError("Unreviewed router identity or firmware.")
+
+    async def reboot(self, *, confirm: bool = False) -> MaintenanceSubmission:
+        """Submit one reboot request. Reconnect separately and verify uptime."""
+        await self._check_maintenance(confirm)
+        status = await submit_maintenance(str(self.address), self._username, self._password, self._verify, reboot=True)
+        return MaintenanceSubmission(operation="reboot", http_status=status)
+
+    async def restore_router_config(
+        self, source: Path, receipt: BackupReceipt, *, confirm: bool = False
+    ) -> MaintenanceSubmission:
+        """Submit a trusted native backup once. Verify recovery separately."""
+        await self._check_maintenance(confirm)
+        archive = read_archive(source, receipt)
+        status = await submit_maintenance(
+            str(self.address), self._username, self._password, self._verify, archive=archive
+        )
+        return MaintenanceSubmission(operation="restore", http_status=status)
+
+    async def apply_ddns(self, change: DdnsChange, *, expected: DdnsStatus, confirm: bool = False) -> DdnsStatus:
+        """Update an existing DDNS account and check the visible provider and switch."""
+        await self._check_maintenance(confirm)
+        await submit_maintenance(
+            str(self.address), self._username, self._password, self._verify, change=change, expected=expected
+        )
+        after = await self.settings.get_ddns_status()
+        if (
+            after.enabled != change.enabled
+            or after.provider != change.provider
+            or after.available_providers != expected.available_providers
+        ):
+            raise RouterError("DDNS readback differs. Verify manually before retrying.")
+        return after
+
+    async def backup_router_config(self, destination: Path) -> BackupReceipt:
+        """Download a sensitive native backup to a new private .cfg file. Never restore or overwrite."""
+        return await download_backup(str(self.address), self._username, self._password, self._verify, destination)
+
+    async def detect_double_nat(self) -> DoubleNatAssessment:
+        """Classify upstream NAT evidence using local role and WAN state only."""
+        return DoubleNatAssessment.assess(
+            await self.settings.get_operation_mode(), await self.management.get_wan_status()
+        )
+
+    async def list_dhcp_leases(self) -> DhcpLeaseReport:
+        """Correlate logged assignments with attached clients. Active lease state and expiry are unknown."""
+        history = await self.monitoring.get_dhcp_history()
+        return DhcpLeaseReport.correlate(history, await self.devices.list())
+
+    async def network_topology(self) -> NetworkTopology:
+        """Read logical topology and match connected identities against DHCP reservations."""
+        return NetworkTopology.assemble(
+            await self.settings.get_operation_mode(),
+            await self.management.get_wan_status(),
+            await self.dhcp.snapshot(),
+            await self.devices.inventory(),
+            await self.routing.list_static_routes(),
+        )
+
+    async def check_wan_health(self) -> WanHealth:
+        """Check local WAN link, addressing and DNS without active Internet tests."""
+        return WanHealth.assess(
+            await self.settings.get_operation_mode(),
+            await self.management.get_wan_status(),
+            await self.monitoring.get_statistics(),
+        )
+
+    async def get_firewall_rules(self) -> FirewallRules:
+        """Collect WAN, forwarding, triggering, UPnP and blocking preferences sequentially."""
+        return FirewallRules(
+            wan=await self.settings.get_firewall_status(),
+            forwards=tuple(await self.firewall.list_port_forwards()),
+            triggering=await self.firewall.get_port_triggering(),
+            upnp=await self.firewall.get_upnp_status(),
+            sites=await self.settings.get_site_blocking(),
+            services=await self.settings.get_service_blocking(),
+            schedule=await self.settings.get_blocking_schedule(),
+        )
+
+    async def get_configuration(self) -> ConfigurationSnapshot:
+        """Collect modeled settings without passwords, SSIDs or session data. Keep the result private."""
+        return ConfigurationSnapshot(
+            role=await self.settings.get_operation_mode(),
+            internet=await self.settings.get_internet_settings(),
+            ddns=await self.settings.get_ddns_status(),
+            dhcp=await self.dhcp.snapshot(),
+            routes=tuple(await self.routing.list_static_routes()),
+            primary=await self.settings.get_primary_wireless(),
+            guest=await self.settings.get_guest_wireless(),
+            advanced=await self.settings.get_advanced_wireless(),
+            firewall=await self.get_firewall_rules(),
+        )
+
+    async def plan_network_changes(self, request: NetworkRequest) -> NetworkPlan:
+        """Preview one linked DHCP and forwarding change without submitting it."""
+        lan = await self.dhcp.snapshot()
+        forwards = await self.firewall.list_port_forwards() if request.needs_forwards else []
+        return plan_network(lan, forwards, request)

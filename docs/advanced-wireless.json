@@ -1,0 +1,213 @@
+{
+  "model": "R6900v2",
+  "firmware": "V1.2.1.92_1.0.1",
+  "captured_at": "2027-01-01T03:05:00.676392Z",
+  "controls": [
+    {
+      "section": "Page",
+      "label": "Cancel",
+      "kind": "button",
+      "choices": []
+    },
+    {
+      "section": "Page",
+      "label": "Apply",
+      "kind": "submit",
+      "choices": []
+    },
+    {
+      "section": "2.4 GHz",
+      "label": "Enable wireless router radio",
+      "kind": "checkbox",
+      "choices": []
+    },
+    {
+      "section": "2.4 GHz",
+      "label": "Fragmentation length",
+      "kind": "text",
+      "choices": [],
+      "maxlength": 4,
+      "bounds": [
+        256,
+        2346
+      ]
+    },
+    {
+      "section": "2.4 GHz",
+      "label": "CTS/RTS threshold",
+      "kind": "text",
+      "choices": [],
+      "maxlength": 4,
+      "bounds": [
+        1,
+        2347
+      ]
+    },
+    {
+      "section": "2.4 GHz",
+      "label": "Preamble mode",
+      "kind": "select",
+      "choices": [
+        "Long Preamble",
+        "Short Preamble"
+      ]
+    },
+    {
+      "section": "2.4 GHz",
+      "label": "Transmit power",
+      "kind": "select",
+      "choices": [
+        "100%",
+        "75%",
+        "50%",
+        "25%"
+      ]
+    },
+    {
+      "section": "2.4 GHz",
+      "label": "Scheduled radio shutdown",
+      "kind": "checkbox",
+      "choices": []
+    },
+    {
+      "section": "2.4 GHz",
+      "label": "Add a new period",
+      "kind": "button",
+      "choices": []
+    },
+    {
+      "section": "2.4 GHz",
+      "label": "Edit",
+      "kind": "button",
+      "choices": []
+    },
+    {
+      "section": "2.4 GHz",
+      "label": "Delete",
+      "kind": "button",
+      "choices": []
+    },
+    {
+      "section": "5 GHz",
+      "label": "Enable wireless router radio",
+      "kind": "checkbox",
+      "choices": []
+    },
+    {
+      "section": "5 GHz",
+      "label": "Fragmentation length",
+      "kind": "text",
+      "choices": [],
+      "maxlength": 4,
+      "bounds": [
+        256,
+        2346
+      ]
+    },
+    {
+      "section": "5 GHz",
+      "label": "CTS/RTS threshold",
+      "kind": "text",
+      "choices": [],
+      "maxlength": 4,
+      "bounds": [
+        1,
+        2347
+      ]
+    },
+    {
+      "section": "5 GHz",
+      "label": "Preamble mode",
+      "kind": "select",
+      "choices": [
+        "Long Preamble",
+        "Short Preamble"
+      ]
+    },
+    {
+      "section": "5 GHz",
+      "label": "Transmit power",
+      "kind": "select",
+      "choices": [
+        "100%",
+        "75%",
+        "50%",
+        "25%"
+      ]
+    },
+    {
+      "section": "5 GHz",
+      "label": "Scheduled radio shutdown",
+      "kind": "checkbox",
+      "choices": []
+    },
+    {
+      "section": "5 GHz",
+      "label": "Add a new period",
+      "kind": "button",
+      "choices": []
+    },
+    {
+      "section": "5 GHz",
+      "label": "Edit",
+      "kind": "button",
+      "choices": []
+    },
+    {
+      "section": "5 GHz",
+      "label": "Delete",
+      "kind": "button",
+      "choices": []
+    },
+    {
+      "section": "WPS",
+      "label": "Enable router PIN",
+      "kind": "checkbox",
+      "choices": []
+    },
+    {
+      "section": "WPS",
+      "label": "Automatically disable PIN after failures",
+      "kind": "checkbox",
+      "choices": []
+    },
+    {
+      "section": "WPS",
+      "label": "Failed PIN attempt limit",
+      "kind": "text",
+      "choices": [],
+      "maxlength": 2
+    },
+    {
+      "section": "WPS",
+      "label": "Keep existing settings (2.4 GHz)",
+      "kind": "checkbox",
+      "choices": []
+    },
+    {
+      "section": "WPS",
+      "label": "Keep existing settings (5 GHz)",
+      "kind": "checkbox",
+      "choices": []
+    },
+    {
+      "section": "Performance",
+      "label": "Implicit beamforming",
+      "kind": "checkbox",
+      "choices": []
+    },
+    {
+      "section": "Performance",
+      "label": "MU-MIMO",
+      "kind": "checkbox",
+      "choices": []
+    },
+    {
+      "section": "Performance",
+      "label": "Airtime fairness",
+      "kind": "checkbox",
+      "choices": []
+    }
+  ],
+  "visible_count": 28
+}

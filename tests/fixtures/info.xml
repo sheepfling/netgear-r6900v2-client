@@ -1,0 +1,10 @@
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">
+  <s:Body>
+    <m:GetInfoResponse xmlns:m="urn:NETGEAR-ROUTER:service:DeviceInfo:1">
+      <ModelName>R6900v2</ModelName>
+      <Firmwareversion>V1.2.1.92</Firmwareversion>
+      <SerialNumber>private-serial</SerialNumber>
+    </m:GetInfoResponse>
+    <ResponseCode>000</ResponseCode>
+  </s:Body>
+</s:Envelope>
